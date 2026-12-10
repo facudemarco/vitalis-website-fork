@@ -13,6 +13,17 @@ import {apiClient} from "@/lib/axios";
 
 export type User = UserAdmin | UserCompany | UserPatient | UserProfessional;
 
+export interface PsychophysicalMedicalRecord {
+  id: string;
+  patient_id: string;
+  record_data: Record<string, string>;
+  status: "draft" | "completed";
+  created_by_user_id: string;
+  updated_by_user_id?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 interface AddUserForm {
   first_name: string;
   last_name: string;
