@@ -134,7 +134,7 @@ export default function PacientesProfesional() {
 
         <tbody>
           {filteredPatients.map((row, idx) => (
-            <tr key={idx} className="border-t border-[#4A4A4A] bg-[#333333] text-white">
+            <tr key={idx} className="border-t border-[#4A4A4A] bg-[#333333] text-white transition-colors hover:bg-[#3B3B3B]">
               <td className="border-r border-[#4A4A4A] px-3 py-2">{row.first_name || "-"}</td>
               <td className="border-r border-[#4A4A4A] px-3 py-2">{row.last_name || "-"}</td>
               <td className="border-r border-[#4A4A4A] px-3 py-2">{row.dni || "-"}</td>
@@ -161,9 +161,9 @@ export default function PacientesProfesional() {
               </td>
 
               <td className="px-3 py-2 text-center">
-                <div className="flex flex-col items-center gap-1 underline">
-                  <Link className="whitespace-nowrap" href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
-                  <Link className="whitespace-nowrap" href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísica</Link>
+                <div className="flex flex-col items-stretch gap-1.5">
+                  <Link aria-label="Abrir ficha médica" className="inline-flex w-full items-center justify-center rounded-md border border-[#5AB5E080] bg-[#5AB5E01A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F3FF] transition-colors hover:bg-[#5AB5E033]" href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
+                  <Link aria-label="Abrir ficha psicofísica" className="inline-flex w-full items-center justify-center rounded-md border border-[#70C8A580] bg-[#70C8A51A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F6EA] transition-colors hover:bg-[#70C8A533]" href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísica</Link>
                 </div>
               </td>
             </tr>
