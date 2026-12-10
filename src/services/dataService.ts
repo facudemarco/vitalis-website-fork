@@ -19,6 +19,17 @@ import {orderPatientStudies} from "@/lib/studyOrder";
 
 export type User = UserAdmin | UserCompany | UserPatient | UserProfessional | UserSecretary;
 
+export interface PsychophysicalMedicalRecord {
+  id: string;
+  patient_id: string;
+  record_data: Record<string, string>;
+  status: "draft" | "completed";
+  created_by_user_id: string;
+  updated_by_user_id?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 interface AddUserForm {
   first_name: string;
   last_name: string;
@@ -448,6 +459,40 @@ export const dataService = {
   /**
    * Obtener datos de empresa
    */
+  async getPsychophysicalMedicalRecords(patientId: string): Promise<PsychophysicalMedicalRecord[]> {
+    const response = await apiClient.get(
+      `/medical-records-psychophysical/patient/${patientId}`,
+      {withCredentials: true},
+    );
+    return response.data as PsychophysicalMedicalRecord[];
+  },
+
+  async createPsychophysicalMedicalRecord(
+    patientId: string,
+    record_data: Record<string, string>,
+    status: "draft" | "completed" = "draft",
+  ): Promise<PsychophysicalMedicalRecord> {
+    const response = await apiClient.post(
+      `/medical-records-psychophysical/patient/${patientId}`,
+      {record_data, status},
+      {withCredentials: true},
+    );
+    return response.data as PsychophysicalMedicalRecord;
+  },
+
+  async updatePsychophysicalMedicalRecord(
+    recordId: string,
+    record_data: Record<string, string>,
+    status: "draft" | "completed",
+  ): Promise<PsychophysicalMedicalRecord> {
+    const response = await apiClient.put(
+      `/medical-records-psychophysical/${recordId}`,
+      {record_data, status},
+      {withCredentials: true},
+    );
+    return response.data as PsychophysicalMedicalRecord;
+  },
+
   async getCompanie(): Promise<UserCompany[]> {
     const response = await apiClient.get(`/companies/`, {
       withCredentials: true,

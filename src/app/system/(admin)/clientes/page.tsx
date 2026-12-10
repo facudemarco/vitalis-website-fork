@@ -342,12 +342,20 @@ export default function ClientesAdminPage() {
                         </Link>
                       </td>
                       <td className="px-2 py-2 break-words">
-                        <Link
-                          className="cursor-pointer text-xs underline"
-                          href={`/system/medical-history/${row.id}`}
-                        >
-                          Acceder
-                        </Link>
+                        <div className="flex flex-col items-start gap-1">
+                          <Link
+                            className="cursor-pointer text-xs underline"
+                            href={`/system/medical-history/${row.id}`}
+                          >
+                            Ficha médica
+                          </Link>
+                          <Link
+                            className="cursor-pointer text-xs underline"
+                            href={`/system/medical-history-psychophysical/${row.id}`}
+                          >
+                            Ficha psicofísica
+                          </Link>
+                        </div>
                       </td>
                       <td
                         className="cursor-help break-words px-2 py-2 underline decoration-dotted"

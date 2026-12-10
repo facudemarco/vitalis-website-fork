@@ -159,8 +159,11 @@ export default function PacientesProfesional() {
                 {row.study_type ?? "-"}
               </td>
 
-              <td className="px-3 py-2 text-center underline">
-                <Link href={`/system/medical-history/${row.id}`}>Acceder</Link>
+              <td className="px-3 py-2 text-center">
+                <div className="flex flex-col items-center gap-1 underline">
+                  <Link href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
+                  <Link href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísica</Link>
+                </div>
               </td>
             </tr>
           ))}
