@@ -3,7 +3,7 @@
 import {use, useEffect, useState} from "react";
 import {ArrowLeft, Printer, Save, CheckCircle2, Plus} from "lucide-react";
 import {useRouter} from "next/navigation";
-import {dataService, type PsychotechnicalMedicalRecord} from "@/services/dataService";
+import {dataService, type PsychophysicalMedicalRecord} from "@/services/dataService";
 import type {UserPatient} from "@/types";
 
 type Field = {key: string; label: string; options?: string[]; multiline?: boolean};
@@ -278,7 +278,7 @@ export default function PsychophysicalMedicalHistoryPage({params}: Props) {
   const patientId = use(params).id;
   const router = useRouter();
   const [patient, setPatient] = useState<UserPatient | null>(null);
-  const [records, setRecords] = useState<PsychotechnicalMedicalRecord[]>([]);
+  const [records, setRecords] = useState<PsychophysicalMedicalRecord[]>([]);
   const [activeId, setActiveId] = useState("");
   const [data, setData] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"draft" | "completed">("draft");
@@ -293,7 +293,7 @@ export default function PsychophysicalMedicalHistoryPage({params}: Props) {
     try {
       const [patientData, rows] = await Promise.all([
         dataService.getPatientById(patientId),
-        dataService.getPsychotechnicalMedicalRecords(patientId),
+        dataService.getPsychophysicalMedicalRecords(patientId),
       ]);
       setPatient(patientData);
       setRecords(rows);
@@ -332,7 +332,7 @@ export default function PsychophysicalMedicalHistoryPage({params}: Props) {
   const createRecord = async () => {
     setSaving(true); setError(""); setNotice("");
     try {
-      const created = await dataService.createPsychotechnicalMedicalRecord(patientId, {});
+      const created = await dataService.createPsychophysicalMedicalRecord(patientId, {});
       const next = [created, ...records];
       setRecords(next); setActiveId(created.id); setData(created.record_data || {}); setStatus(created.status);
       setNotice("Se creó un borrador de la ficha psicofísica.");
@@ -346,7 +346,7 @@ export default function PsychophysicalMedicalHistoryPage({params}: Props) {
     if (!activeId) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      const updated = await dataService.updatePsychotechnicalMedicalRecord(activeId, data, nextStatus);
+      const updated = await dataService.updatePsychophysicalMedicalRecord(activeId, data, nextStatus);
       setRecords((current) => current.map((record) => record.id === activeId ? updated : record));
       setStatus(updated.status);
       setNotice(nextStatus === "completed" ? "Ficha psicofísica marcada como completada." : "Borrador guardado.");
