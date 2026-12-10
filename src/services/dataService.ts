@@ -5,6 +5,7 @@ import type {
   UserProfessional,
   UserSecretary,
   PsychotechnicalAppointment,
+  AppointmentNewPatient,
   PatientWorkflowStatus,
   MedicalRecord,
   Studies,
@@ -41,8 +42,17 @@ export const dataService = {
     return response.data.slots as string[];
   },
 
-  async createAppointment(patient_id: string, date: string, time: string): Promise<void> {
-    await apiClient.post("/appointments", {patient_id, date, time}, {withCredentials: true});
+  async createAppointment(
+    patient_id: string | null,
+    date: string,
+    time: string,
+    new_patient?: AppointmentNewPatient,
+  ): Promise<void> {
+    await apiClient.post(
+      "/appointments",
+      {patient_id: patient_id ?? undefined, new_patient, date, time},
+      {withCredentials: true},
+    );
   },
 
   async cancelAppointment(appointment_id: string): Promise<void> {
