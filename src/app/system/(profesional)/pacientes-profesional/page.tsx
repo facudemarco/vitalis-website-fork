@@ -78,7 +78,7 @@ export default function PacientesProfesional() {
 
   if (loading) {
     return (
-      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
         <div className="flex h-full w-full items-center justify-center">
           <div className="h-16 w-16 animate-spin rounded-full border-4 border-t-4 border-gray-200 border-t-blue-600" />
         </div>
@@ -88,14 +88,14 @@ export default function PacientesProfesional() {
 
   if (patients.length === 0) {
     return (
-      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
         <p>No hay pacientes</p>
       </Panel>
     );
   }
 
   return (
-    <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+    <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
       <h1 className="font-semibold">Filtrar por nombre</h1>
       <input
         className="my-5 w-full rounded-md border border-[#4A4A4A] px-3 py-2"
@@ -112,22 +112,23 @@ export default function PacientesProfesional() {
           <option value="En proceso">En proceso</option>
         </select>
       </label>
-      <table className="w-full text-xs">
+      <div className="min-w-0 overflow-x-auto rounded-lg md:-mx-6">
+      <table className="w-full table-fixed text-xs" style={{minWidth: 1080}}>
         <thead>
           <tr className="bg-[#3A3A3A] text-white">
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Nombre</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Apellido</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">DNI</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Tipo</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Empresa</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Estado</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Obra social</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-center text-wrap">
+            <th className="w-[8%] border-r border-[#4A4A4A] px-3 py-2 text-left">Nombre</th>
+            <th className="w-[8%] border-r border-[#4A4A4A] px-3 py-2 text-left">Apellido</th>
+            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">DNI</th>
+            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Tipo</th>
+            <th className="w-[10%] border-r border-[#4A4A4A] px-3 py-2 text-left">Empresa</th>
+            <th className="w-[10%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estado</th>
+            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Obra social</th>
+            <th className="w-[10%] border-r border-[#4A4A4A] px-3 py-2 text-center text-wrap">
               Historial de resultados
             </th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Estudio</th>
+            <th className="w-[15%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estudio</th>
 
-            <th className="px-3 py-2 text-center">Ficha médica</th>
+            <th className="w-[18%] px-3 py-2 text-center">Fichas</th>
           </tr>
         </thead>
 
@@ -161,14 +162,15 @@ export default function PacientesProfesional() {
 
               <td className="px-3 py-2 text-center">
                 <div className="flex flex-col items-center gap-1 underline">
-                  <Link href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
-                  <Link href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísica</Link>
+                  <Link className="whitespace-nowrap" href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
+                  <Link className="whitespace-nowrap" href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísica</Link>
                 </div>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </Panel>
   );
 }

@@ -194,8 +194,8 @@ export default function ClientesAdminPage() {
         )}
 
         {/* Tabla */}
-        <div className="min-w-0 overflow-x-auto rounded-lg">
-          <table className="w-full table-auto text-xs" style={{minWidth: isEmpresas ? 760 : 1120}}>
+        <div className="min-w-0 overflow-x-auto rounded-lg md:-mx-6">
+          <table className="w-full table-fixed text-xs" style={{minWidth: isEmpresas ? 760 : 1080}}>
             <thead>
               {isEmpresas ? (
                 <tr className="my-2 bg-[#3A3A3A] text-white">
@@ -209,17 +209,17 @@ export default function ClientesAdminPage() {
                 </tr>
               ) : (
                 <tr className="bg-[#3A3A3A] text-white">
-                  <th className="w-[9%] px-2 py-2 text-left">Nombre</th>
-                  <th className="w-[9%] px-2 py-2 text-left">Apellido</th>
+                  <th className="w-[8%] px-2 py-2 text-left">Nombre</th>
+                  <th className="w-[8%] px-2 py-2 text-left">Apellido</th>
                   <th className="w-[7%] px-2 py-2 text-left">DNI</th>
                   <th className="w-[9%] px-2 py-2 text-left">Fecha de alta</th>
-                  <th className="w-[14%] px-2 py-2 text-left">Estado</th>
+                  <th className="w-[10%] px-2 py-2 text-left">Estado</th>
                   <th className="w-[8%] px-2 py-2 text-left">Teléfono</th>
-                  <th className="w-[8%] px-2 py-2 text-left">Obra social</th>
-                  <th className="w-[8%] px-2 py-2 text-left">Resultados</th>
-                  <th className="w-[6%] px-2 py-2 text-left">Ficha</th>
-                  <th className="w-[19%] px-2 py-2 text-left">Tipo de estudio</th>
-                  {canEdit && <th className="w-[12%] px-2 py-2 text-left">Acciones</th>}
+                  <th className="w-[7%] px-2 py-2 text-left">Obra social</th>
+                  <th className="w-[7%] px-2 py-2 text-left">Resultados</th>
+                  <th className="w-[14%] px-2 py-2 text-left">Fichas</th>
+                  <th className="w-[14%] px-2 py-2 text-left">Tipo de estudio</th>
+                  {canEdit && <th className="w-[9%] px-2 py-2 text-left">Acciones</th>}
                 </tr>
               )}
             </thead>
@@ -344,13 +344,13 @@ export default function ClientesAdminPage() {
                       <td className="px-2 py-2 break-words">
                         <div className="flex flex-col items-start gap-1">
                           <Link
-                            className="cursor-pointer text-xs underline"
+                            className="cursor-pointer whitespace-nowrap text-xs underline"
                             href={`/system/medical-history/${row.id}`}
                           >
                             Ficha médica
                           </Link>
                           <Link
-                            className="cursor-pointer text-xs underline"
+                            className="cursor-pointer whitespace-nowrap text-xs underline"
                             href={`/system/medical-history-psychophysical/${row.id}`}
                           >
                             Ficha psicofísica
