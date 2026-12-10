@@ -312,38 +312,38 @@ export const dataService = {
   /**
    * Obtener datos de empresa
    */
-  async getPsychotechnicalMedicalRecords(patientId: string): Promise<PsychotechnicalMedicalRecord[]> {
+  async getPsychophysicalMedicalRecords(patientId: string): Promise<PsychophysicalMedicalRecord[]> {
     const response = await apiClient.get(
-      `/medical-records-psychotechnical/patient/${patientId}`,
+      `/medical-records-psychophysical/patient/${patientId}`,
       {withCredentials: true},
     );
-    return response.data as PsychotechnicalMedicalRecord[];
+    return response.data as PsychophysicalMedicalRecord[];
   },
 
-  async createPsychotechnicalMedicalRecord(
+  async createPsychophysicalMedicalRecord(
     patientId: string,
     record_data: Record<string, string>,
     status: "draft" | "completed" = "draft",
-  ): Promise<PsychotechnicalMedicalRecord> {
+  ): Promise<PsychophysicalMedicalRecord> {
     const response = await apiClient.post(
-      `/medical-records-psychotechnical/patient/${patientId}`,
+      `/medical-records-psychophysical/patient/${patientId}`,
       {record_data, status},
       {withCredentials: true},
     );
-    return response.data as PsychotechnicalMedicalRecord;
+    return response.data as PsychophysicalMedicalRecord;
   },
 
-  async updatePsychotechnicalMedicalRecord(
+  async updatePsychophysicalMedicalRecord(
     recordId: string,
     record_data: Record<string, string>,
     status: "draft" | "completed",
-  ): Promise<PsychotechnicalMedicalRecord> {
+  ): Promise<PsychophysicalMedicalRecord> {
     const response = await apiClient.put(
-      `/medical-records-psychotechnical/${recordId}`,
+      `/medical-records-psychophysical/${recordId}`,
       {record_data, status},
       {withCredentials: true},
     );
-    return response.data as PsychotechnicalMedicalRecord;
+    return response.data as PsychophysicalMedicalRecord;
   },
 
   async getCompanie(): Promise<UserCompany[]> {
