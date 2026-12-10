@@ -345,6 +345,13 @@ export default function MedicalHistoryPage({params}: PageProps) {
         <MedicalHistoryHeader error={error} saved={saved} saving={saving} onSave={handleSaveAll} />
         <div className="text-md mt-2 flex h-full flex-col items-end justify-between gap-2 font-medium md:mt-20">
           <button
+            className="flex cursor-pointer items-center gap-2 font-bold text-[#225887] hover:underline"
+            type="button"
+            onClick={() => router.push(`/system/medical-history-psychophysical/${patientId}`)}
+          >
+            <span>Ficha de examen psicofísico</span>
+          </button>
+          <button
             className="flex cursor-pointer items-center gap-2 font-bold"
             onClick={() => void handlePrint()}
           >
