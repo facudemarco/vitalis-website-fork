@@ -85,10 +85,22 @@ const styles = StyleSheet.create({
 });
 
 type Props = {
-  data: Record<string, string>;
+  data: Record<string, unknown> | null | undefined;
   patientName: string;
   patientDni?: string;
 };
+
+function getDisplayValue(data: Props["data"], key: string): string {
+  const value = data?.[key];
+  if (value === null || value === undefined || value === "") return " ";
+  if (typeof value === "string") return value.trim() || " ";
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
 
 export function PsychophysicalMedicalHistoryPDF({
   data,
@@ -132,7 +144,7 @@ export function PsychophysicalMedicalHistoryPDF({
                 >
                   <Text style={styles.label}>{field.label}</Text>
                   <Text style={styles.value}>
-                    {data[field.key]?.trim() || " "}
+                    {getDisplayValue(data, field.key)}
                   </Text>
                 </View>
               ))}

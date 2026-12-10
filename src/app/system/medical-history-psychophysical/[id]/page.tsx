@@ -39,6 +39,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [printUrl, setPrintUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading || !user || !allowedRoles.includes(user.role)) return;
@@ -175,6 +176,9 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
 
   const print = async () => {
     if (!patient) return;
+    const printWindow = window.open("about:blank", "_blank");
+    setError(null);
+    setNotice("");
     try {
       const blob = await pdf(
         <PsychophysicalMedicalHistoryPDF
@@ -183,9 +187,16 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           patientDni={patient.dni}
         />,
       ).toBlob();
+      if (!blob || blob.size === 0) throw new Error("El PDF generado está vacío.");
       const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
+      setPrintUrl(url);
+      if (printWindow) {
+        printWindow.location.href = url;
+      } else {
+        setNotice("El navegador bloqueó la ventana emergente. Usá el enlace para abrir el PDF.");
+      }
     } catch (e) {
+      printWindow?.close();
       console.error("Error generando la ficha psicofísica", e);
       setError("No se pudo generar la impresión de la ficha psicofísica.");
     }
@@ -514,6 +525,13 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           </button>
         </div>
       </section>
+      {printUrl && (
+        <p className="mt-2 text-right text-sm">
+          <a className="font-semibold text-[#225887] underline" href={printUrl} target="_blank" rel="noreferrer">
+            Abrir impresión de la ficha psicofísica
+          </a>
+        </p>
+      )}
     </main>
   );
 }
