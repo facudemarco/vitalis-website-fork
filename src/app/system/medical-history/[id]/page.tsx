@@ -3,6 +3,7 @@ import {useState, useEffect, use, useCallback} from "react";
 import {ArrowLeft, Printer} from "lucide-react";
 import {useRouter} from "next/navigation";
 import {pdf} from "@react-pdf/renderer";
+import {PDFDocument} from "pdf-lib";
 
 import {MedicalRecord} from "@/types";
 
@@ -146,8 +147,19 @@ export default function MedicalHistoryPage({params}: PageProps) {
   const handlePrint = async () => {
     if (!medicalRecord) return;
     try {
-      const blob = await pdf(<MedicalHistoryPDF medicalRecord={medicalRecord} />).toBlob();
-      const url = URL.createObjectURL(blob);
+      const generatedBlob = await pdf(<MedicalHistoryPDF medicalRecord={medicalRecord} />).toBlob();
+      const medicalHistoryPdf = await PDFDocument.load(await generatedBlob.arrayBuffer());
+      const legalPageResponse = await fetch("/antes-de-firmas.pdf");
+      if (!legalPageResponse.ok) throw new Error("No se pudo cargar la hoja legal de impresión.");
+      const legalPdf = await PDFDocument.load(await legalPageResponse.arrayBuffer());
+      const [legalPage] = await medicalHistoryPdf.copyPages(legalPdf, [0]);
+      medicalHistoryPdf.insertPage(Math.max(0, medicalHistoryPdf.getPageCount() - 1), legalPage);
+      const mergedBytes = await medicalHistoryPdf.save();
+      const pdfData = mergedBytes.buffer.slice(
+        mergedBytes.byteOffset,
+        mergedBytes.byteOffset + mergedBytes.byteLength,
+      ) as ArrayBuffer;
+      const url = URL.createObjectURL(new Blob([pdfData], {type: "application/pdf"}));
 
       window.open(url, "_blank");
     } catch (error) {
@@ -344,13 +356,6 @@ export default function MedicalHistoryPage({params}: PageProps) {
         </button>
         <MedicalHistoryHeader error={error} saved={saved} saving={saving} onSave={handleSaveAll} />
         <div className="text-md mt-2 flex h-full flex-col items-end justify-between gap-2 font-medium md:mt-20">
-          <button
-            className="flex cursor-pointer items-center gap-2 font-bold text-[#225887] hover:underline"
-            type="button"
-            onClick={() => router.push(`/system/medical-history-psychophysical/${patientId}`)}
-          >
-            <span>Ficha de examen psicofísico</span>
-          </button>
           <button
             className="flex cursor-pointer items-center gap-2 font-bold"
             onClick={() => void handlePrint()}

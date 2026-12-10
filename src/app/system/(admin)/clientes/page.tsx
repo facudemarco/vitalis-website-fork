@@ -6,6 +6,7 @@ import {UserCompany, UserPatient} from "@/types";
 
 import {Clients} from "@/components/ui/Icons";
 import {dataService} from "@/services/dataService";
+import {useAuth} from "@/contexts/AuthContext";
 
 import Panel from "../../components/Panel";
 
@@ -57,13 +58,17 @@ export default function ClientesAdminPage() {
   const [companies, setCompanies] = useState<UserCompany[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>("");
+  const [patientStatusFilter, setPatientStatusFilter] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const {user} = useAuth();
+  const canChangePatientStatus = user?.role === "admin" || user?.role === "secretary";
 
   useEffect(() => {
     const getPatients = async () => {
       const patients = await dataService.getPatients();
       const companies = await dataService.getCompanie();
 
-      setPatients(patients);
+      setPatients([...patients].sort((a, b) => (b.created_at || "").localeCompare(a.created_at || "")));
       setCompanies(companies);
       setLoading(false);
     };
@@ -92,12 +97,35 @@ export default function ClientesAdminPage() {
       p.first_name?.toLowerCase().includes(q) ||
       p.last_name?.toLowerCase().includes(q) ||
       fullName.includes(q)
-    );
+    ) && (!patientStatusFilter || (p.patient_status ?? "En proceso") === patientStatusFilter);
   });
+
+  const changePatientStatus = async (patient: UserPatient, nextStatus: "Completado" | "En proceso") => {
+    setStatusMessage("");
+    try {
+      await dataService.updatePatientStatus(patient.id, nextStatus);
+      setPatients((current) => current.map((item) => item.id === patient.id ? {...item, patient_status: nextStatus} : item));
+    } catch (error: unknown) {
+      const response = (error as {response?: {status?: number; data?: {detail?: {message?: string}}}}).response;
+      if (response?.status === 409 && nextStatus === "Completado") {
+        const missing = response.data?.detail?.message || "Faltan estudios obligatorios o hay estudios pendientes.";
+        if (window.confirm(`${missing} ¿Querés marcar al paciente como Completado de todas formas?`)) {
+          try {
+            await dataService.updatePatientStatus(patient.id, nextStatus, true);
+            setPatients((current) => current.map((item) => item.id === patient.id ? {...item, patient_status: nextStatus} : item));
+          } catch {
+            setStatusMessage("No se pudo actualizar el estado del paciente.");
+          }
+        }
+      } else {
+        setStatusMessage("No se pudo actualizar el estado del paciente.");
+      }
+    }
+  };
 
   if (loading) {
     return (
-      <Panel pageIcon={<Clients />} pageTitle="Clientes">
+      <Panel pageIcon={<Clients />} pageTitle="Clientes" wide>
         <div className="flex h-full w-full items-center justify-center">
           <div className="h-16 w-16 animate-spin rounded-full border-4 border-t-4 border-gray-200 border-t-blue-600" />
         </div>
@@ -106,7 +134,7 @@ export default function ClientesAdminPage() {
   }
 
   return (
-    <Panel pageIcon={<Clients />} pageTitle="Clientes">
+    <Panel pageIcon={<Clients />} pageTitle="Clientes" wide>
       <div className="w-full">
         {/* Header verde con toggle */}
         <div className="grid grid-cols-2 text-center text-sm font-semibold">
@@ -137,10 +165,17 @@ export default function ClientesAdminPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        {!isEmpresas && <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
+          <label className="text-xs font-semibold" htmlFor="patient-status-filter">Estado:</label>
+          <select id="patient-status-filter" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs" value={patientStatusFilter} onChange={(event) => setPatientStatusFilter(event.target.value)}>
+            <option value="">Todos</option><option value="Completado">Completado</option><option value="En proceso">En proceso</option>
+          </select>
+          {statusMessage && <span role="alert" className="text-xs text-red-700">{statusMessage}</span>}
+        </div>}
 
         {/* Tabla */}
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className={`${isEmpresas ? "w-full" : "w-full min-w-[1120px]"} text-[11px]`}>
             <thead>
               {isEmpresas ? (
                 <tr className="my-2 bg-[#3A3A3A] text-white">
@@ -156,12 +191,14 @@ export default function ClientesAdminPage() {
                   <th className="px-3 py-2 text-left">Nombre</th>
                   <th className="px-3 py-2 text-left">Apellido</th>
                   <th className="px-3 py-2 text-left">DNI</th>
-                  <th className="px-3 py-2 text-left">Fecha de nacimiento</th>
+                  <th className="px-3 py-2 text-left">Fecha de alta</th>
+                  <th className="px-3 py-2 text-left">Estado</th>
                   <th className="px-3 py-2 text-left">Teléfono</th>
                   <th className="px-3 py-2 text-left">Obra social</th>
                   <th className="px-3 py-2 text-left">Resultados</th>
                   <th className="px-3 py-2 text-left">Ficha</th>
                   <th className="px-3 py-2 text-left">Tipo de estudio</th>
+                  <th className="px-3 py-2 text-left">Acciones</th>
                 </tr>
               )}
             </thead>
@@ -193,7 +230,8 @@ export default function ClientesAdminPage() {
                       <td className="px-3 py-2">{row.first_name || "-"}</td>
                       <td className="px-3 py-2">{row.last_name || "-"}</td>
                       <td className="px-3 py-2">{row.dni || "-"}</td>
-                      <td className="px-3 py-2">{row.date_of_birth || "-"}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{row.created_at ? new Date(row.created_at).toLocaleDateString("es-AR") : "-"}</td>
+                      <td className="px-3 py-2">{canChangePatientStatus ? <select aria-label={`Estado de ${row.first_name} ${row.last_name}`} className="rounded border border-gray-500 bg-[#333] px-2 py-1 text-white" value={row.patient_status ?? "En proceso"} onChange={(event) => void changePatientStatus(row, event.target.value as "Completado" | "En proceso")}><option>Completado</option><option>En proceso</option></select> : (row.patient_status ?? "En proceso")}</td>
                       <td className="px-3 py-2">{row.phone || "-"}</td>
                       <td className="px-3 py-2">{row.social_security || "-"}</td>
                       <td className="px-3 py-2">
@@ -218,6 +256,7 @@ export default function ClientesAdminPage() {
                       >
                         {row.study_type ?? "-"}
                       </td>
+                      <td className="whitespace-nowrap px-3 py-2"><Link className="font-semibold text-sky-200 underline" href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísicos</Link></td>
                     </tr>
                   ))}
 
@@ -230,7 +269,7 @@ export default function ClientesAdminPage() {
               )}
               {!isEmpresas && filteredPatients.length === 0 && (
                 <tr className="border-t border-[#4A4A4A] bg-[#333333] text-white">
-                  <td className="px-3 py-4 text-center" colSpan={9}>
+                  <td className="px-3 py-4 text-center" colSpan={11}>
                     No se encontraron pacientes{search ? ` para "${search}"` : ""}.
                   </td>
                 </tr>

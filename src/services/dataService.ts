@@ -43,6 +43,18 @@ export const dataService = {
     return response.data as UserPatient[];
   },
 
+  async updatePatientStatus(
+    patientId: string,
+    patient_status: "Completado" | "En proceso",
+    confirm_incomplete = false,
+  ): Promise<void> {
+    await apiClient.patch(
+      `/patients/${patientId}/status`,
+      {patient_status, confirm_incomplete},
+      {withCredentials: true},
+    );
+  },
+
   /**
    * Obtener todos los profesionales
    */

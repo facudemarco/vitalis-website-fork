@@ -115,6 +115,9 @@ export interface UserPatient {
   createdAt?: string;
   updatedAt?: string;
   study_type?: string;
+  created_at?: string;
+  patient_status?: "Completado" | "En proceso";
+  company_name?: string | null;
 }
 
 export interface UserProfile {

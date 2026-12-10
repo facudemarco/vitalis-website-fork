@@ -13,10 +13,12 @@ export default function PacientesProfesional() {
   const [patients, setPatients] = useState<UserPatient[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchName, setSearchName] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
 
-  const filteredPatients = patients.filter((patient) =>
-    patient.first_name.toLowerCase().includes(searchName.toLowerCase()),
-  );
+  const filteredPatients = patients.filter((patient) => {
+    const fullName = `${patient.first_name || ""} ${patient.last_name || ""}`.toLowerCase();
+    return fullName.includes(searchName.toLowerCase()) && (!statusFilter || (patient.patient_status ?? "En proceso") === statusFilter);
+  }).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
 
   useEffect(() => {
     const data = async () => {
@@ -76,7 +78,7 @@ export default function PacientesProfesional() {
 
   if (loading) {
     return (
-      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
         <div className="flex h-full w-full items-center justify-center">
           <div className="h-16 w-16 animate-spin rounded-full border-4 border-t-4 border-gray-200 border-t-blue-600" />
         </div>
@@ -86,14 +88,14 @@ export default function PacientesProfesional() {
 
   if (patients.length === 0) {
     return (
-      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+      <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
         <p>No hay pacientes</p>
       </Panel>
     );
   }
 
   return (
-    <Panel pageIcon={<Pacientes />} pageTitle="Pacientes">
+    <Panel pageIcon={<Pacientes />} pageTitle="Pacientes" wide>
       <h1 className="font-semibold">Filtrar por nombre</h1>
       <input
         className="my-5 w-full rounded-md border border-[#4A4A4A] px-3 py-2"
@@ -102,14 +104,23 @@ export default function PacientesProfesional() {
         value={searchName}
         onChange={(e) => setSearchName(e.target.value)}
       />
-      <table className="w-full text-xs">
+      <div className="mb-3 flex items-center gap-2">
+        <label htmlFor="patient-status-filter" className="text-xs font-semibold">Estado</label>
+        <select id="patient-status-filter" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          <option value="">Todos</option><option value="Completado">Completado</option><option value="En proceso">En proceso</option>
+        </select>
+      </div>
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[1160px] text-[11px]">
         <thead>
           <tr className="bg-[#3A3A3A] text-white">
             <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Nombre</th>
             <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Apellido</th>
             <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">DNI</th>
             <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Tipo</th>
-            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Fecha de nacimiento</th>
+            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Fecha de alta</th>
+            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Estado</th>
+            <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Teléfono</th>
             <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Obra social</th>
             <th className="border-r border-[#4A4A4A] px-3 py-2 text-center text-wrap">
               Historial de resultados
@@ -117,6 +128,7 @@ export default function PacientesProfesional() {
             <th className="border-r border-[#4A4A4A] px-3 py-2 text-left">Estudio</th>
 
             <th className="px-3 py-2 text-center">Ficha médica</th>
+            <th className="px-3 py-2 text-center">Acciones</th>
           </tr>
         </thead>
 
@@ -129,7 +141,9 @@ export default function PacientesProfesional() {
               <td className="border-r border-[#4A4A4A] px-3 py-2">
                 {row.company_id ? "Empresa" : "Particular"}
               </td>
-              <td className="border-r border-[#4A4A4A] px-3 py-2">{row.date_of_birth || "-"}</td>
+              <td className="whitespace-nowrap border-r border-[#4A4A4A] px-3 py-2">{row.created_at ? new Date(row.created_at).toLocaleDateString("es-AR") : "-"}</td>
+              <td className="border-r border-[#4A4A4A] px-3 py-2">{row.patient_status ?? "En proceso"}</td>
+              <td className="border-r border-[#4A4A4A] px-3 py-2">{row.phone || "-"}</td>
               <td className="border-r border-[#4A4A4A] px-3 py-2">{row.social_security || "-"}</td>
               <td className="border-r border-[#4A4A4A] px-3 py-2 text-center underline">
                 <Link href={`/system/pacientes-profesional/${row.id}`}>Ver</Link>
@@ -144,10 +158,12 @@ export default function PacientesProfesional() {
               <td className="px-3 py-2 text-center underline">
                 <Link href={`/system/medical-history/${row.id}`}>Acceder</Link>
               </td>
+              <td className="whitespace-nowrap px-3 py-2 text-center underline"><Link href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísicos</Link></td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </Panel>
   );
 }
