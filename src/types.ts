@@ -144,6 +144,14 @@ export interface PsychotechnicalAppointment {
   created_at?: string | null;
 }
 
+export interface AppointmentNewPatient {
+  first_name: string;
+  last_name: string;
+  dni: string;
+  date_of_birth: string;
+  phone: string;
+}
+
 export interface UserProfile {
   company_id: string | null;
   patient_id: string | null;
