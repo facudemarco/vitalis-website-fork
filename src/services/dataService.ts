@@ -312,6 +312,40 @@ export const dataService = {
   /**
    * Obtener datos de empresa
    */
+  async getPsychotechnicalMedicalRecords(patientId: string): Promise<PsychotechnicalMedicalRecord[]> {
+    const response = await apiClient.get(
+      `/medical-records-psychotechnical/patient/${patientId}`,
+      {withCredentials: true},
+    );
+    return response.data as PsychotechnicalMedicalRecord[];
+  },
+
+  async createPsychotechnicalMedicalRecord(
+    patientId: string,
+    record_data: Record<string, string>,
+    status: "draft" | "completed" = "draft",
+  ): Promise<PsychotechnicalMedicalRecord> {
+    const response = await apiClient.post(
+      `/medical-records-psychotechnical/patient/${patientId}`,
+      {record_data, status},
+      {withCredentials: true},
+    );
+    return response.data as PsychotechnicalMedicalRecord;
+  },
+
+  async updatePsychotechnicalMedicalRecord(
+    recordId: string,
+    record_data: Record<string, string>,
+    status: "draft" | "completed",
+  ): Promise<PsychotechnicalMedicalRecord> {
+    const response = await apiClient.put(
+      `/medical-records-psychotechnical/${recordId}`,
+      {record_data, status},
+      {withCredentials: true},
+    );
+    return response.data as PsychotechnicalMedicalRecord;
+  },
+
   async getCompanie(): Promise<UserCompany[]> {
     const response = await apiClient.get(`/companies/`, {
       withCredentials: true,
