@@ -4,7 +4,7 @@ import {ArrowLeft, Printer} from "lucide-react";
 import {useRouter} from "next/navigation";
 import {pdf} from "@react-pdf/renderer";
 
-import {MedicalRecord} from "@/types";
+import {MedicalRecord, type MedicalRecordData} from "@/types";
 
 import {
   Accordion,
@@ -19,7 +19,7 @@ import {normalizeMedicalRecordDefaults} from "@/lib/medicalRecordDefaults";
 import {MedicalHistoryPDF} from "../components/MedicalHistoryPDF";
 import {MedicalHistoryHeader} from "../components/MedicalHistoryHeader";
 import {EvaluationTypeSection} from "../components/sections/EvaluationTypeSection";
-import {useFormRegistry} from "../useFormRegistry";
+import {useFormRegistry, type SectionHandler} from "../useFormRegistry";
 import {HabitsSection} from "../components/sections/HabitsSection";
 import {FamilyHistory} from "../components/sections/FamilyHistory";
 import {JobsHistory} from "../components/sections/JobsHistory";
@@ -98,6 +98,11 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
   const [editPatientSig, setEditPatientSig] = useState(false);
 
   const registry = useFormRegistry<MedicalRecord>();
+  const registerPatientDataSection = useCallback(
+    (handler: SectionHandler<MedicalRecordData>) =>
+      registry.register("medical_record_data", handler),
+    [registry.register],
+  );
   const recordRef = useRef(medicalRecord); recordRef.current = medicalRecord;
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [restoredImages, setRestoredImages] = useState<Record<string, string>>({});
@@ -212,6 +217,10 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       setSaved(false);
 
       const entries = registry.getAll();
+      if (!entries.some(([key]) => key === "medical_record_data")) {
+        setError("No se pudo capturar la sección de datos personales. Recargá la ficha y volvé a intentar; los datos ingresados siguen en el formulario.");
+        return;
+      }
       const merged: MedicalRecord = {...medicalRecord};
 
       // Snapshot every mounted section before validation or network requests so a failed save can be retried.
@@ -368,7 +377,7 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
           defaultCompanyName={patientCompanyName}
           currentImageUrl={restoredImages.photo || medicalRecord.medical_record_data_img?.url || null}
           defaultValues={medicalRecord.medical_record_data ?? null}
-          registerSection={(handler) => registry.register("medical_record_data", handler)}
+          registerSection={registerPatientDataSection}
           onImageChange={(file) => setDataImgFile(file)}
         />
         <Accordion collapsible type="single">
