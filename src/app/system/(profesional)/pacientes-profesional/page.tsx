@@ -113,22 +113,22 @@ export default function PacientesProfesional() {
         </select>
       </label>
       <div className="min-w-0 overflow-x-auto rounded-lg md:-mx-6">
-      <table className="w-full table-fixed text-xs" style={{minWidth: 1080}}>
+      <table className="w-full table-fixed text-xs" style={{minWidth: 1200}}>
         <thead>
           <tr className="bg-[#3A3A3A] text-white">
-            <th className="w-[8%] border-r border-[#4A4A4A] px-3 py-2 text-left">Nombre</th>
-            <th className="w-[8%] border-r border-[#4A4A4A] px-3 py-2 text-left">Apellido</th>
-            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">DNI</th>
-            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Tipo</th>
-            <th className="w-[10%] border-r border-[#4A4A4A] px-3 py-2 text-left">Empresa</th>
-            <th className="w-[10%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estado</th>
-            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Obra social</th>
-            <th className="w-[10%] border-r border-[#4A4A4A] px-3 py-2 text-center text-wrap">
+            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Nombre</th>
+            <th className="w-[7%] border-r border-[#4A4A4A] px-3 py-2 text-left">Apellido</th>
+            <th className="w-[6%] border-r border-[#4A4A4A] px-3 py-2 text-left">DNI</th>
+            <th className="w-[6%] border-r border-[#4A4A4A] px-3 py-2 text-left">Tipo</th>
+            <th className="w-[9%] border-r border-[#4A4A4A] px-3 py-2 text-left">Empresa</th>
+            <th className="w-[9%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estado</th>
+            <th className="w-[6%] border-r border-[#4A4A4A] px-3 py-2 text-left">Obra social</th>
+            <th className="w-[9%] border-r border-[#4A4A4A] px-3 py-2 text-center text-wrap">
               Historial de resultados
             </th>
-            <th className="w-[15%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estudio</th>
-
-            <th className="w-[18%] px-3 py-2 text-center">Fichas</th>
+            <th className="w-[11%] border-r border-[#4A4A4A] px-3 py-2 text-left">Estudio</th>
+            <th className="w-[11%] border-r border-[#4A4A4A] px-3 py-2 text-center">Ficha médica</th>
+            <th className="w-[19%] px-3 py-2 text-center">Ficha psicotécnicos</th>
           </tr>
         </thead>
 
@@ -161,10 +161,10 @@ export default function PacientesProfesional() {
               </td>
 
               <td className="px-3 py-2 text-center">
-                <div className="flex flex-col items-stretch gap-1.5">
-                  <Link aria-label="Abrir ficha médica" className="inline-flex w-full items-center justify-center rounded-md border border-[#5AB5E080] bg-[#5AB5E01A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F3FF] transition-colors hover:bg-[#5AB5E033]" href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
-                  <Link aria-label="Abrir ficha psicofísica" className="inline-flex w-full items-center justify-center rounded-md border border-[#70C8A580] bg-[#70C8A51A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F6EA] transition-colors hover:bg-[#70C8A533]" href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicofísica</Link>
-                </div>
+                <Link aria-label="Abrir ficha médica" className="inline-flex w-full items-center justify-center rounded-md border border-[#5AB5E080] bg-[#5AB5E01A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F3FF] transition-colors hover:bg-[#5AB5E033]" href={`/system/medical-history/${row.id}`}>Ficha médica</Link>
+              </td>
+              <td className="px-3 py-2 text-center">
+                <Link aria-label="Abrir ficha psicotécnicos" className="inline-flex w-full items-center justify-center rounded-md border border-[#70C8A580] bg-[#70C8A51A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F6EA] transition-colors hover:bg-[#70C8A533]" href={`/system/medical-history-psychophysical/${row.id}`}>Ficha psicotécnicos</Link>
               </td>
             </tr>
           ))}
