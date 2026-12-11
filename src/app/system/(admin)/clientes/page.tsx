@@ -220,7 +220,7 @@ export default function ClientesAdminPage() {
                   <th className="w-[9%] px-2 py-2 text-left">Ficha médica</th>
                   <th className="w-[12%] px-2 py-2 text-left">Tipo de estudio</th>
                   {canEdit && <th className="w-[8%] px-2 py-2 text-left">Acciones</th>}
-                  <th className="w-[15%] px-2 py-2 text-left">Ficha psicotécnicos</th>
+                  <th className="w-[15%] px-2 py-2 text-left">Ficha psicofísicos</th>
                 </tr>
               )}
             </thead>
@@ -382,9 +382,7 @@ export default function ClientesAdminPage() {
                           aria-label="Abrir ficha psicotécnicos"
                           className="inline-flex w-full items-center justify-center rounded-md border border-[#70C8A580] bg-[#70C8A51A] px-2 py-1.5 text-center text-xs font-semibold text-[#D6F6EA] transition-colors hover:bg-[#70C8A533]"
                           href={`/system/medical-history-psychophysical/${row.id}`}
-                        >
-                          Ficha psicotécnicos
-                        </Link>
+                        >Ficha psicofísico</Link>
                       </td>
                     </tr>
                   ))}
