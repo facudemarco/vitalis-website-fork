@@ -195,7 +195,7 @@ export default function ClientesAdminPage() {
 
         {/* Tabla */}
         <div className="min-w-0 overflow-x-auto rounded-lg md:-mx-6">
-          <table className={`w-full text-xs ${isEmpresas ? "table-auto" : "table-fixed"}`} style={{minWidth: isEmpresas ? 760 : 1240}}>
+          <table className={`w-full text-xs ${isEmpresas ? "table-auto" : "table-fixed"}`} style={{minWidth: isEmpresas ? 760 : 1380}}>
             <thead>
               {isEmpresas ? (
                 <tr className="my-2 bg-[#3A3A3A] text-white">
