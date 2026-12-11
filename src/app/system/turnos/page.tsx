@@ -191,7 +191,7 @@ export default function TurnosPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
         <div className="flex flex-col justify-between gap-3 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Exámenes psicotécnicos</h2>
+            <h2 className="text-lg font-semibold text-gray-900">Exámenes psicofísicos</h2>
             <p className="text-sm text-gray-600">Miércoles y viernes, de 6:00 a 12:30 · turnos de 30 minutos</p>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-lg bg-[#F2F4F7] p-1 sm:justify-start">
