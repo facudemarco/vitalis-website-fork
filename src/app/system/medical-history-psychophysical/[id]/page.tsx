@@ -68,9 +68,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
             dni: patientData.dni || "",
             birth_date: patientData.date_of_birth || "",
             phone: patientData.phone || "",
-            company:
-              patientData.company_name ||
-              (patientData.company_id ? "" : "Particular"),
+            company: patientData.company_name || "",
           });
           setStatus("draft");
         }
@@ -116,8 +114,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
         dni: patient.dni || "",
         birth_date: patient.date_of_birth || "",
         phone: patient.phone || "",
-        company:
-          patient.company_name || (patient.company_id ? "" : "Particular"),
+        company: patient.company_name || "",
       };
       const created = await dataService.createPsychophysicalMedicalRecord(
         patientId,
@@ -141,20 +138,23 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
   };
 
   const save = async (nextStatus: "draft" | "completed") => {
-    if (!activeId) return;
+    if (!patient) return;
     setSaving(true);
     setError(null);
     setNotice("");
     setSaved(false);
     try {
-      const updated = await dataService.updatePsychophysicalMedicalRecord(
-        activeId,
-        data,
-        nextStatus,
-      );
-      setRecords((current) =>
-        current.map((record) => (record.id === activeId ? updated : record)),
-      );
+      const updated = activeId
+        ? await dataService.updatePsychophysicalMedicalRecord(activeId, data, nextStatus)
+        : await dataService.createPsychophysicalMedicalRecord(patientId, data, nextStatus);
+      setRecords((current) => activeId
+        ? current.map((record) => (record.id === activeId ? updated : record))
+        : [updated, ...current]);
+      setActiveId(updated.id);
+      if (Object.entries(data).some(([key, value]) => (updated.record_data?.[key] ?? "") !== value)) {
+        setError("No se pudo confirmar que se guardaron todos los datos. El formulario sigue disponible para reintentar.");
+        return;
+      }
       setStatus(updated.status);
       setSaved(true);
       setNotice(
@@ -183,8 +183,8 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
       const blob = await pdf(
         <PsychophysicalMedicalHistoryPDF
           data={data}
-          patientName={`${patient.first_name || ""} ${patient.last_name || ""}`.trim()}
-          patientDni={patient.dni}
+          patientName={`${data.first_names || ""} ${data.last_name || ""}`.trim()}
+          patientDni={data.dni}
         />,
       ).toBlob();
       if (!blob || blob.size === 0) throw new Error("El PDF generado está vacío.");
@@ -252,9 +252,6 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
         className="mt-4 rounded-xl bg-white"
         onSubmit={(event) => event.preventDefault()}
       >
-        <p className="rounded-t-xl bg-[#5AB5E04D] px-5 py-2 font-semibold italic">
-          Los campos con * son obligatorios
-        </p>
         <div className="px-4 pb-5 md:px-8">
           <section className="border-b border-slate-200 py-4">
             <h2 className="mb-3 text-xl font-bold text-[#225887]">
@@ -502,7 +499,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           </button>
           <button
             type="button"
-            disabled={!activeId || saving}
+            disabled={saving}
             onClick={() => void save("draft")}
             className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50"
           >
@@ -510,7 +507,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           </button>
           <button
             type="button"
-            disabled={!activeId || saving}
+            disabled={saving}
             onClick={() => void save("completed")}
             className="inline-flex items-center gap-2 rounded-md bg-[#2e8b57] px-3 py-2 text-sm font-semibold text-white hover:bg-[#26764a] disabled:opacity-50"
           >
