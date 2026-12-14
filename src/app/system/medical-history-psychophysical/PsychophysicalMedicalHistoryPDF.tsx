@@ -126,7 +126,7 @@ export function PsychophysicalMedicalHistoryPDF({
                 {patientName}
               </Text>
               <Text style={{ fontSize: 8, marginTop: 2, textAlign: "right" }}>
-                DNI: {patientDni || "—"}
+                DNI: {patientDni || ""}
               </Text>
             </View>
           </View>
