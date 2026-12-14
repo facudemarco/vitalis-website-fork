@@ -239,7 +239,6 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
   const handleSaveAll = useCallback(async () => {
     if (!medicalRecord) return;
 
-    let succeeded = false;
     try {
       setSaving(true);
       setError(null);
@@ -319,14 +318,10 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       setMedicalRecord({...merged, id: newId, patient_id: patientId} as MedicalRecord);
       await draft.markSaved();
       setSaved(true);
-      succeeded = true;
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
     } catch (err) {
       setError(getMedicalRecordErrorMessage(err));
     } finally {
-      if (!succeeded) setSaving(false);
+      setSaving(false);
     }
   }, [
     medicalRecord,
