@@ -46,7 +46,7 @@ export const MedicalHistoryHeader = React.memo(
         {saving && <p className="font-bold text-blue-600">Actualizando...</p>}
         {!saving && error && <p className="font-bold text-red-600">{error}</p>}
         {!saving && !error && saved && (
-          <p className="font-bold text-green-600">¡Historial médico actualizado! Guardando...</p>
+          <p className="font-bold text-green-600">¡Historia clínica guardada!</p>
         )}
       </div>
     );
