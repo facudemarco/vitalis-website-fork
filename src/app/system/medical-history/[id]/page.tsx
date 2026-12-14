@@ -258,26 +258,7 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       }
       setMedicalRecord(merged);
 
-      const missingFields = new Set<string>();
-      let formIsValid = true;
-
-      for (const [, handler] of entries) {
-        if (handler.validate && !(await handler.validate())) {
-          formIsValid = false;
-          handler.getErrors?.().forEach((field) => missingFields.add(field));
-        }
-      }
-
-      if (!formIsValid) {
-        const fieldList = Array.from(missingFields);
-        setError(
-          fieldList.length
-            ? `Revisá estos campos: ${fieldList.join(", ")}. Los datos ingresados se conservaron.`
-            : "Revisá los campos obligatorios indicados. Los datos ingresados se conservaron.",
-        );
-        return;
-      }
-
+      // La historia es de carga parcial: ningún campo debe bloquear el guardado.
       await draft.flush();
       await session.ensureCurrent();
       let result: MedicalRecord;
@@ -400,7 +381,7 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
         onPointerUpCapture={event => {if (event.target instanceof HTMLCanvasElement) draft.markChanged();}}>
         <fieldset disabled={saving} className="min-w-0" style={{pointerEvents: saving ? "none" : undefined}}>
         <p className="rounded-t-xl bg-[#5AB5E04D] px-5 py-2 font-semibold italic">
-          Los campos con * son obligatorios
+          Podés guardar la ficha aunque queden campos vacíos
         </p>
         <PatientDataSection
           defaultCompanyName={patientCompanyName}

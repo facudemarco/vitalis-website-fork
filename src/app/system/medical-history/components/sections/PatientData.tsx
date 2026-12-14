@@ -64,7 +64,7 @@ export const PatientDataSection = React.memo(
     return (
       <section className="flex flex-col items-center gap-5 px-5">
         <div className="mt-7 flex w-full flex-col justify-between gap-2 text-xl font-bold md:flex-row md:text-2xl">
-          <p>Datos del paciente *</p>
+          <p>Datos del paciente</p>
         </div>
         <div className="flex w-full flex-col gap-5 md:flex-row md:gap-4">
           <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
