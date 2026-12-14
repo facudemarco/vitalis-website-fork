@@ -225,26 +225,9 @@ export default function MedicalHistoryPage({params}: PageProps) {
       }
       setMedicalRecord(merged);
 
-      const missingFields = new Set<string>();
-      let formIsValid = true;
-
-      for (const [, handler] of entries) {
-        if (handler.validate && !(await handler.validate())) {
-          formIsValid = false;
-          handler.getErrors?.().forEach((field) => missingFields.add(field));
-        }
-      }
-
-      if (!formIsValid) {
-        const fieldList = Array.from(missingFields);
-        setError(
-          fieldList.length
-            ? `Revisá estos campos: ${fieldList.join(", ")}. Los datos ingresados se conservaron.`
-            : "Revisá los campos obligatorios indicados. Los datos ingresados se conservaron.",
-        );
-        return;
-      }
-
+      // La historia es de carga parcial: ningún campo de formulario debe bloquear el guardado.
+      // Las secciones permanecen montadas aunque el acordeón esté cerrado, así que el snapshot
+      // incluye también los valores completados en secciones que Vitalis ya revisó.
       let result: MedicalRecord;
 
       const dataToSend: any = {...merged};
@@ -356,7 +339,7 @@ export default function MedicalHistoryPage({params}: PageProps) {
 
       <form className="rounded-xl bg-white">
         <p className="rounded-t-xl bg-[#5AB5E04D] px-5 py-2 font-semibold italic">
-          Los campos con * son obligatorios
+          Podés guardar la ficha aunque queden campos vacíos
         </p>
         <PatientDataSection
           currentImageUrl={medicalRecord.medical_record_data_img?.url ?? null}
