@@ -400,7 +400,7 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
         onPointerUpCapture={event => {if (event.target instanceof HTMLCanvasElement) draft.markChanged();}}>
         <fieldset disabled={saving} className="min-w-0" style={{pointerEvents: saving ? "none" : undefined}}>
         <p className="rounded-t-xl bg-[#5AB5E04D] px-5 py-2 font-semibold italic">
-          Los campos con * son obligatorios
+          Podés guardar la ficha aunque queden campos vacíos
         </p>
         <PatientDataSection
           defaultCompanyName={patientCompanyName}
