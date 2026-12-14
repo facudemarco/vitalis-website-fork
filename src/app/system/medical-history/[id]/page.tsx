@@ -314,8 +314,40 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       // The create response only returns {id, detail}, not a full MedicalRecord,
       // so we must NOT replace the entire state with it.
       const newId = result.id || medicalRecord.id;
+      const savedSnapshot = {...merged, id: newId, patient_id: patientId} as MedicalRecord;
 
-      setMedicalRecord({...merged, id: newId, patient_id: patientId} as MedicalRecord);
+      // No marcar como guardado ni borrar el borrador local hasta confirmar la lectura desde backend.
+      setMedicalRecord(savedSnapshot);
+      const persistedRecords = await dataService.getMedicalRecord(patientId);
+      const persisted = persistedRecords.find((record) => record.id === newId);
+      const submittedPersonalData = merged.medical_record_data as
+        | (MedicalRecordData & Record<string, unknown>)
+        | undefined;
+      const persistedPersonalData = persisted?.medical_record_data as
+        | (MedicalRecordData & Record<string, unknown>)
+        | undefined;
+      const normalizeValue = (value: unknown) => {
+        if (value == null) return null;
+        if (typeof value === "string") {
+          const trimmed = value.trim();
+          return trimmed ? trimmed : null;
+        }
+        return String(value);
+      };
+      const personalDataMismatch = Object.entries(submittedPersonalData ?? {})
+        .filter(([key]) => key !== "id" && key !== "medical_record_id")
+        .some(([key, value]) =>
+          normalizeValue(value) !== normalizeValue(persistedPersonalData?.[key]),
+        );
+
+      if (!persisted || personalDataMismatch) {
+        setError(
+          "El servidor aceptó el guardado, pero al volver a leer la ficha no encontró los datos personales. El borrador sigue protegido. Reintentá guardar; si se repite, enviá los logs del PUT y del GET.",
+        );
+        return;
+      }
+
+      setMedicalRecord(persisted);
       await draft.markSaved();
       setSaved(true);
     } catch (err) {
