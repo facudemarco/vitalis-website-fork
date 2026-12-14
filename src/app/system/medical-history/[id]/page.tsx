@@ -339,7 +339,7 @@ export default function MedicalHistoryPage({params}: PageProps) {
 
       <form className="rounded-xl bg-white">
         <p className="rounded-t-xl bg-[#5AB5E04D] px-5 py-2 font-semibold italic">
-          Los campos con * son obligatorios
+          Podés guardar la ficha aunque queden campos vacíos
         </p>
         <PatientDataSection
           currentImageUrl={medicalRecord.medical_record_data_img?.url ?? null}
