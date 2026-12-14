@@ -258,26 +258,7 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       }
       setMedicalRecord(merged);
 
-      const missingFields = new Set<string>();
-      let formIsValid = true;
-
-      for (const [, handler] of entries) {
-        if (handler.validate && !(await handler.validate())) {
-          formIsValid = false;
-          handler.getErrors?.().forEach((field) => missingFields.add(field));
-        }
-      }
-
-      if (!formIsValid) {
-        const fieldList = Array.from(missingFields);
-        setError(
-          fieldList.length
-            ? `Revisá estos campos: ${fieldList.join(", ")}. Los datos ingresados se conservaron.`
-            : "Revisá los campos obligatorios indicados. Los datos ingresados se conservaron.",
-        );
-        return;
-      }
-
+      // La historia es de carga parcial: ningún campo debe bloquear el guardado.
       await draft.flush();
       await session.ensureCurrent();
       let result: MedicalRecord;
