@@ -16,6 +16,7 @@ import {
 import {dataService} from "@/services/dataService";
 import {getMedicalRecordErrorMessage} from "@/lib/medicalRecordErrors";
 import {normalizeMedicalRecordDefaults} from "@/lib/medicalRecordDefaults";
+import {medicalRecordMatches} from "@/lib/verifyMedicalRecord";
 
 import {MedicalHistoryPDF} from "../components/MedicalHistoryPDF";
 import {MedicalHistoryHeader} from "../components/MedicalHistoryHeader";
@@ -275,6 +276,8 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       delete dataToSend.medical_record_data_img;
       delete dataToSend.medical_record_signatures;
       delete dataToSend.medical_record_laboral_signatures;
+      delete dataToSend.medical_record_patient_signatures;
+      delete dataToSend.medical_record_medical_responsable_signatures;
       delete dataToSend.firma_paciente;
       delete dataToSend.firma_responsable;
 
@@ -314,8 +317,29 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
       // The create response only returns {id, detail}, not a full MedicalRecord,
       // so we must NOT replace the entire state with it.
       const newId = result.id || medicalRecord.id;
+      const savedSnapshot = {...merged, id: newId, patient_id: patientId} as MedicalRecord;
 
-      setMedicalRecord({...merged, id: newId, patient_id: patientId} as MedicalRecord);
+      // No marcar como guardado ni borrar el borrador local hasta confirmar la lectura desde backend.
+      setMedicalRecord(savedSnapshot);
+      const persistedRecords = await dataService.getMedicalRecord(patientId);
+      const persisted = persistedRecords.find((record) => record.id === newId);
+      const changedUrl = (next?: {url?: string | null} | null, previous?: {url?: string | null} | null) =>
+        Boolean(next?.url && next.url !== previous?.url);
+      const filesMatch = persisted && (
+        (!dataImgFile || changedUrl(persisted.medical_record_data_img, medicalRecord.medical_record_data_img)) &&
+        (!evaluatorSignatureBlob || changedUrl(persisted.medical_record_signatures, medicalRecord.medical_record_signatures)) &&
+        (!laboralSignatureBlob || changedUrl(persisted.medical_record_laboral_signatures, medicalRecord.medical_record_laboral_signatures)) &&
+        (!patientSignatureBlob || changedUrl(persisted.medical_record_patient_signatures, medicalRecord.medical_record_patient_signatures)) &&
+        (!medicoResponsableSignatureBlob || changedUrl(persisted.medical_record_medical_responsable_signatures, medicalRecord.medical_record_medical_responsable_signatures))
+      );
+      if (!persisted || !filesMatch || !medicalRecordMatches(dataToSend, persisted as unknown as Record<string, unknown>)) {
+        setError(
+          "No se pudo confirmar que se guardaron todos los datos. El borrador sigue protegido; reintentá o contactá a administración.",
+        );
+        return;
+      }
+
+      setMedicalRecord(persisted);
       await draft.markSaved();
       setSaved(true);
     } catch (err) {
@@ -331,7 +355,7 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
     evaluatorSignatureBlob,
     laboralDate,
     laboralSignatureBlob,
-    patientSignatureBlob, medicoResponsableSignatureBlob, session, draft,
+    patientSignatureBlob, medicoResponsableSignatureBlob, dataImgFile, session, draft,
   ]);
 
   if (!session.ready) return <main className="mx-auto max-w-3xl p-6"><MedicalSessionPanel session={session} /></main>;
