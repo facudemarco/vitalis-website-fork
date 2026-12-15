@@ -231,6 +231,9 @@ export const MedicalHistoryPDF: React.FC<MedicalHistoryPDFProps> = ({medicalReco
   const studies = medical_record_studies;
   const deriv = medical_record_derivations;
   const cuest = medical_record_cuestionario_riesgos;
+  const ddjj = medicalRecord.medical_record_ddjj;
+  const neuroRisk = medicalRecord.medical_record_neuro_medical_exam;
+  const visionRisk = medicalRecord.medical_record_oftalmologico_medical_exam;
   const companyName = d?.company_name?.trim() || patientCompanyName?.trim() || cuest?.company_name?.trim() || "Particular";
   const patient = medical_record_patient_signatures;
   const laboralSig = medical_record_laboral_signatures;
@@ -1291,7 +1294,93 @@ export const MedicalHistoryPDF: React.FC<MedicalHistoryPDFProps> = ({medicalReco
         </View>
       </Page>
 
-      {/* Firmas de la historia clínica (sin cuestionario de riesgo). */}
+      {/* Cuestionario de tareas de riesgo, antes de las firmas. */}
+      <Page size="A4" style={styles.page} wrap>
+        <Header />
+        <View style={styles.tableContainer}>
+          <SectionHeader title="CUESTIONARIO PARA TRABAJOS EN ALTURA, CONDUCCIÓN Y ESPACIOS CONFINADOS" />
+          <View style={styles.row}>
+            <View style={[styles.cell, styles.w50]}>
+              <Text style={styles.label}>Empresa: <Text style={{fontWeight: "normal"}}>{cuest?.company_name ?? d?.company_name ?? ""}</Text></Text>
+            </View>
+            <View style={[styles.cell, styles.lastCell, styles.w50]}>
+              <Text style={styles.label}>Apellido y nombre: <Text style={{fontWeight: "normal"}}>{cuest?.complete_name ?? d?.complete_name ?? ""}</Text></Text>
+            </View>
+          </View>
+          <View style={styles.row}>
+            <Text style={[styles.label, {flex: 1, padding: 3}]}>DNI: {cuest?.dni ?? d?.dni ?? ""}</Text>
+            <Text style={[styles.label, {flex: 1, padding: 3}]}>Edad: {cuest?.age ?? d?.age ?? ""}</Text>
+            <Text style={[styles.label, {flex: 1, padding: 3}]}>Peso (kg): {cuest?.weight ?? clin?.peso ?? ""}</Text>
+          </View>
+          <View style={styles.cyanHeader}><Text>DECLARACIÓN JURADA DEL TRABAJADOR · ÚLTIMO AÑO</Text></View>
+          <View style={{padding: 5}}>
+            <SiNoHeaders />
+            {[
+              ["Mareos, vértigos o desmayos", ddjj?.last_year_mareos_vertigo_desmayos],
+              ["Pico de presión arterial", ddjj?.pico_presion_arterial],
+              ["Golpe severo en el cráneo", ddjj?.golpe_severo_craneo],
+              ["Trastornos depresivos o fobias", ddjj?.trastornos_depresivos_fobias],
+              ["Razones para considerar inseguro trabajar en altura o en espacios confinados", ddjj?.inseguridad_trabajos_altura],
+              ["Epilepsias o convulsiones", ddjj?.epilepsias_convulsiones],
+              ["Medicación neurológica o que produzca somnolencia", ddjj?.medicacion_neurologica],
+              ["Hipoglucemia (descenso sintomático del azúcar)", ddjj?.hipoglucemia],
+              ["Caídas desde altura", ddjj?.caidas],
+              ["Razones para considerar insegura la conducción de vehículos", ddjj?.inseguridad_conduccion],
+            ].map(([label, value]) => <SiNoItem key={String(label)} label={String(label)} value={value as boolean | undefined} />)}
+            <Text style={styles.label}>Observaciones del médico (especificar cada respuesta afirmativa)</Text>
+            <Text style={{minHeight: 20}}>{ddjj?.observations ?? ""}</Text>
+          </View>
+          <SectionHeader title="EXAMEN NEUROLÓGICO" />
+          <View style={{padding: 5}}>
+            {[
+              ["Prueba dedo-nariz", "test_dedo_nariz"],
+              ["Prueba de Romberg", "test_romberg"],
+              ["Seguimiento ocular", "test_seguimiento_ocular"],
+              ["Miembros superiores (sensitivo y motor)", "exam_miembro_sup"],
+              ["Miembros inferiores (sensitivo y motor)", "exam_miembro_inf"],
+            ].map(([label, key]) => {
+              const values = neuroRisk as unknown as Record<string, unknown> | null;
+              return (
+                <View key={key} style={{marginBottom: 4}} wrap={false}>
+                  <Text style={styles.label}>{label}</Text>
+                  <Text>Normal: {values?.[key + "_normal"] === true ? "X" : "___"}    Anormal: {values?.[key + "_anormal"] === true ? "X" : "___"}</Text>
+                  <Text>Descripción: {String(values?.[key + "_description"] ?? "")}</Text>
+                </View>
+              );
+            })}
+          </View>
+          <SectionHeader title="EXAMEN OFTALMOLÓGICO" />
+          <View style={{padding: 5}}>
+            <View style={styles.row}>
+              {["Examen", "OI", "OD", "Binocular"].map((label, i) => <Text key={label} style={[styles.cell, {width: i === 0 ? "40%" : "20%", fontWeight: "bold"}]}>{label}</Text>)}
+            </View>
+            {[
+              ["Agudeza visual cercana", "visual_cercana"],
+              ["Agudeza visual lejana", "visual_lejana"],
+              ["Discriminación de colores", "discriminacion_colores"],
+              ["Campimetría", "campimetria"],
+            ].map(([label, key]) => (
+              <View key={key} style={styles.row} wrap={false}>
+                <Text style={[styles.cell, {width: "40%"}]}>{label}</Text>
+                {["oi", "od", "binocular"].map(col => (
+                  <Text key={col} style={[styles.cell, {width: "20%", minHeight: 13}]}>
+                    {String((visionRisk as unknown as Record<string, unknown> | null)?.[key + "_" + col] ?? "")}
+                  </Text>
+                ))}
+              </View>
+            ))}
+            <Text style={styles.label}>Dictamen oftalmológico: <Text style={{fontWeight: "normal"}}>{visionRisk?.dictamen ?? ""}</Text></Text>
+          </View>
+          <SectionHeader title="DICTAMEN MÉDICO PARA TAREAS DE RIESGO" />
+          <View style={{padding: 5}}>
+            <Text>Sin limitaciones para altura, espacios confinados y conducción: {cuest?.es_apto ? "X" : "___"}</Text>
+            <Text>Con limitaciones (especificar y comunicar al servicio médico de la empresa): {cuest?.no_es_apto ? "X" : "___"}</Text>
+            <Text>Observaciones: {cuest?.observations ?? ""}</Text>
+          </View>
+        </View>
+      </Page>
+
+      {/* Firmas de la historia clínica. */}
       <Page size="A4" style={styles.page}>
         <Header />
 
