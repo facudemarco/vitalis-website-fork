@@ -53,7 +53,7 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Content
       forceMount
-      className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down overflow-hidden px-5 text-sm transition-all"
+      className="data-[state=closed]:hidden data-[state=open]:animate-accordion-down overflow-hidden px-5 text-sm"
       data-slot="accordion-content"
       {...props}
     >
