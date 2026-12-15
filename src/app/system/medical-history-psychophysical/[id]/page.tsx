@@ -20,7 +20,7 @@ import {
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
 import { PsychophysicalMedicalHistoryPDF } from "../PsychophysicalMedicalHistoryPDF";
-import { psychophysicalSections } from "../fields";
+import { psychophysicalSections, riskVisionRows, riskVisionColumns } from "../fields";
 
 type Props = { params: Promise<{ id: string }> };
 const allowedRoles = ["admin", "secretary", "professional"];
@@ -367,8 +367,44 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                   {section.title}
                 </AccordionTrigger>
                 <AccordionContent>
+                  {section.layout === "risk-vision" && (
+                    <div className="mb-4 overflow-x-auto">
+                      <table className="w-full border-collapse text-sm">
+                        <thead>
+                          <tr>
+                            <th className="border border-slate-300 p-2 text-left">Examen</th>
+                            {riskVisionColumns.map((column) => (
+                              <th key={column} className="border border-slate-300 p-2">
+                                {column === "binocular" ? "Binocular" : column.toUpperCase()}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {riskVisionRows.map((row) => (
+                            <tr key={row.key}>
+                              <th scope="row" className="border border-slate-300 p-2 text-left font-medium">{row.label}</th>
+                              {riskVisionColumns.map((column) => {
+                                const key = `risk_${row.key}_${column}`;
+                                return (
+                                  <td key={column} className="border border-slate-300 p-1">
+                                    <input
+                                      aria-label={`${row.label} · ${column}`}
+                                      className="w-full min-w-16 rounded border border-slate-300 px-2 py-1"
+                                      value={data[key] || ""}
+                                      onChange={(event) => setData((current) => ({ ...current, [key]: event.target.value }))}
+                                    />
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {section.fields.map((field) => (
+                    {section.fields.filter((field) => section.layout !== "risk-vision" || field.key === "risk_vision_dictamen").map((field) => (
                       <label
                         key={field.key}
                         className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
