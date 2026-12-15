@@ -16,7 +16,9 @@ import {SectionHandler} from "../../useFormRegistry";
 const normalizeBooleanFields = (data: MedicalRecordDDJJ | null): MedicalRecordDDJJ | null => {
   if (!data) return null;
 
-  const toBool = (value: any): boolean => value === "true" || value === true;
+  const toBool = (value: unknown): boolean | undefined =>
+    value === true || value === "true" || value === 1 || value === "1" ? true :
+    value === false || value === "false" || value === 0 || value === "0" ? false : undefined;
 
   return {
     ...data,
@@ -30,7 +32,7 @@ const normalizeBooleanFields = (data: MedicalRecordDDJJ | null): MedicalRecordDD
     hipoglucemia: toBool(data.hipoglucemia),
     caidas: toBool(data.caidas),
     inseguridad_conduccion: toBool(data.inseguridad_conduccion),
-  };
+  } as MedicalRecordDDJJ;
 };
 
 const normalizeNeuroFields = (
@@ -38,7 +40,9 @@ const normalizeNeuroFields = (
 ): MedicalRecordNeuroMedicalExam | null => {
   if (!data) return null;
 
-  const toBool = (value: any): boolean => value === "true" || value === true;
+  const toBool = (value: unknown): boolean | undefined =>
+    value === true || value === "true" || value === 1 || value === "1" ? true :
+    value === false || value === "false" || value === 0 || value === "0" ? false : undefined;
 
   return {
     ...data,
@@ -52,7 +56,7 @@ const normalizeNeuroFields = (
     exam_miembro_sup_anormal: toBool(data.exam_miembro_sup_anormal),
     exam_miembro_inf_normal: toBool(data.exam_miembro_inf_normal),
     exam_miembro_inf_anormal: toBool(data.exam_miembro_inf_anormal),
-  };
+  } as MedicalRecordNeuroMedicalExam;
 };
 
 interface Props {
@@ -86,6 +90,9 @@ export const CuestionarioRiesgoSection = React.memo(
     const {
       getValues: getCuestionarioValues,
       trigger: triggerCuestionario,
+      register: registerCuestionarioField,
+      setValue: setCuestionarioValue,
+      watch: watchCuestionario,
     } = cuestionarioForm;
 
     // Form for DDJJ
@@ -173,6 +180,27 @@ export const CuestionarioRiesgoSection = React.memo(
           <div className="relative">
             <img alt="Logo" className="absolute top-0 right-0" src="/logo.png" width={60} />
 
+            <div className="mb-6">
+              <p className="mb-3 text-lg font-semibold">Cuestionario para trabajadores en altura, conducción de vehículos y trabajos en espacios confinados</p>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1">Empresa
+                  <input {...registerCuestionarioField("company_name")} className="border border-gray-500 p-2" />
+                </label>
+                <label className="flex flex-col gap-1">Apellido y nombre
+                  <input {...registerCuestionarioField("complete_name")} className="border border-gray-500 p-2" />
+                </label>
+                {(["dni", "age", "weight"] as const).map((key) => (
+                  <label key={key} className="flex flex-col gap-1">
+                    {{dni: "DNI", age: "Edad", weight: "Peso (kg)"}[key]}
+                    <input type="number" min="0" step={key === "weight" ? "any" : "1"}
+                      {...registerCuestionarioField(key, {
+                        setValueAs: (value) => value === "" || value == null ? undefined : Number(value),
+                      })}
+                      className="border border-gray-500 p-2" />
+                  </label>
+                ))}
+              </div>
+            </div>
             {/* ── Sección 2: Declaración Jurada ── */}
             <div>
               <p className="mb-2 text-lg font-semibold">
@@ -202,13 +230,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -227,13 +255,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -252,13 +280,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -277,13 +305,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -305,13 +333,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -344,13 +372,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -372,13 +400,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -399,13 +427,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -424,13 +452,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -452,13 +480,13 @@ export const CuestionarioRiesgoSection = React.memo(
                         render={({field: {onChange, value}}) => (
                           <div className="flex gap-3">
                             <input
-                              checked={value}
+                              checked={value === true}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(true)}
                             />
                             <input
-                              checked={!value}
+                              checked={value === false}
                               className="h-6 w-6 cursor-pointer"
                               type="radio"
                               onChange={() => onChange(false)}
@@ -514,7 +542,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -531,7 +559,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -561,7 +589,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -578,7 +606,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -608,7 +636,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -625,7 +653,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -655,7 +683,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -672,7 +700,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -702,7 +730,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -719,7 +747,7 @@ export const CuestionarioRiesgoSection = React.memo(
                       render={({field: {onChange, value}}) => (
                         <div className="flex w-16 justify-center">
                           <input
-                            checked={value}
+                            checked={value === true}
                             className="h-6 w-6 cursor-pointer"
                             type="radio"
                             onChange={() => {
@@ -876,6 +904,25 @@ export const CuestionarioRiesgoSection = React.memo(
                   type="text"
                 />
               </div>
+              <hr className="my-6 border-gray-300" />
+              <p className="mb-3 text-lg font-semibold">Dictamen médico para tareas de riesgo</p>
+              {([
+                ["es_apto", "No se evidencian limitaciones para trabajos en altura, espacios confinados y conducción de vehículos."],
+                ["no_es_apto", "Se evidencian limitaciones. Especificar las limitaciones y comunicar al servicio médico de la empresa en forma inmediata."],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="mb-2 flex items-start gap-2">
+                  <input type="radio" name="risk_medical_conclusion"
+                    checked={watchCuestionario(key) === true}
+                    onChange={() => {
+                      setCuestionarioValue("es_apto", key === "es_apto");
+                      setCuestionarioValue("no_es_apto", key === "no_es_apto");
+                    }} />
+                  {label}
+                </label>
+              ))}
+              <label className="mt-3 flex flex-col gap-1">Observaciones y detalle de las limitaciones
+                <textarea {...registerCuestionarioField("observations")} className="h-24 w-full border border-gray-500 p-2" />
+              </label>
             </div>
 
 

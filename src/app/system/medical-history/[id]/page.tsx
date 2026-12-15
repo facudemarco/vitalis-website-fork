@@ -48,6 +48,7 @@ import {OsteoarticularExamSection} from "../components/sections/OsteoarticularEx
 import {NeuroClinicalExamSection} from "../components/sections/NeuroClinicalExam";
 import {PsychiatricClinicalExamSection} from "../components/sections/PsychiatricClinicalExam";
 import {ImmunizationsSection} from "../components/sections/Immunizations";
+import {CuestionarioRiesgoSection} from "../components/sections/CuestionarioRiesgo";
 import CanvasFirm from "../components/CanvasFirm";
 import {useMedicalSession} from "../useMedicalSession";
 import {useMedicalDraft} from "../useMedicalDraft";
@@ -603,6 +604,25 @@ function MedicalHistoryEditor({patientId}: {patientId: string}) {
           <StudiesDoneSection
             defaultValues={medicalRecord.medical_record_studies ?? null}
             registerSection={(handler) => registry.register("medical_record_studies", handler)}
+          />
+        </Accordion>
+        <Accordion collapsible type="single">
+          <CuestionarioRiesgoSection
+            defaultValuesCuestionario={medicalRecord.medical_record_cuestionario_riesgos ?? ({
+              company_name: medicalRecord.medical_record_data?.company_name || patientCompanyName || "",
+              complete_name: medicalRecord.medical_record_data?.complete_name || "",
+              dni: medicalRecord.medical_record_data?.dni,
+              age: medicalRecord.medical_record_data?.age
+                ? Number.parseInt(medicalRecord.medical_record_data.age, 10) || undefined : undefined,
+              weight: medicalRecord.medical_record_clinical_exam?.peso,
+            } as NonNullable<MedicalRecord["medical_record_cuestionario_riesgos"]>)}
+            defaultValuesDDJJ={medicalRecord.medical_record_ddjj ?? null}
+            defaultValuesNeuro={medicalRecord.medical_record_neuro_medical_exam ?? null}
+            defaultValuesOftalmo={medicalRecord.medical_record_oftalmologico_medical_exam ?? null}
+            registerCuestionario={(handler) => registry.register("medical_record_cuestionario_riesgos", handler)}
+            registerDDJJ={(handler) => registry.register("medical_record_ddjj", handler)}
+            registerNeuro={(handler) => registry.register("medical_record_neuro_medical_exam", handler)}
+            registerOftalmo={(handler) => registry.register("medical_record_oftalmologico_medical_exam", handler)}
           />
         </Accordion>
         <Accordion collapsible type="single">
