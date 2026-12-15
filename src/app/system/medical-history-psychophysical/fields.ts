@@ -4,7 +4,7 @@ export type Field = {
   options?: string[];
   multiline?: boolean;
 };
-export type Section = { title: string; fields: Field[]; layout?: "risk-vision" };
+export type Section = { title: string; fields: Field[] };
 const yesNo = ["Sí", "No"];
 const options = (...values: string[]) => values;
 const text = (key: string, label: string, multiline = false): Field => ({
@@ -17,14 +17,6 @@ const choice = (key: string, label: string, values = yesNo): Field => ({
   label,
   options: values,
 });
-
-export const riskVisionRows = [
-  { key: "visual_cercana", label: "Agudeza visual cercana" },
-  { key: "visual_lejana", label: "Agudeza visual lejana" },
-  { key: "discriminacion_colores", label: "Discriminación de colores" },
-  { key: "campimetria", label: "Campimetría" },
-] as const;
-export const riskVisionColumns = ["oi", "od", "binocular"] as const;
 
 export const psychophysicalSections: Section[] = [
   {
@@ -713,75 +705,6 @@ export const psychophysicalSections: Section[] = [
         "Observaciones / declaración adicional",
         true,
       ),
-    ],
-  },
-
-  {
-    title: "11. Cuestionario para trabajos en altura, conducción y espacios confinados",
-    fields: [
-      text("company", "Empresa"),
-      text("review_date", "Fecha del examen"),
-      text("last_name", "Apellido"),
-      text("first_names", "Nombre"),
-      text("dni", "DNI"),
-      text("age", "Edad"),
-      text("weight", "Peso (kg)"),
-      choice("last_year_mareos_vertigo_desmayos", "En el último año: ¿mareos, vértigos o desmayos?"),
-      choice("pico_presion_arterial", "¿Pico de presión arterial?"),
-      choice("golpe_severo_craneo", "¿Golpe severo en el cráneo?"),
-      choice("trastornos_depresivos_fobias", "¿Trastornos depresivos o fobias?"),
-      choice("inseguridad_trabajos_altura", "¿Conoce alguna razón para considerar inseguro para usted o terceros realizar trabajos en altura o espacios confinados?"),
-      choice("epilepsias_convulsiones", "¿Epilepsias y/o convulsiones?"),
-      choice("medicacion_neurologica", "¿Toma medicación neurológica o medicamentos que produzcan somnolencia?"),
-      choice("hipoglucemia", "¿Hipoglucemia (descenso sintomático del azúcar)?"),
-      choice("caidas", "¿Caídas desde altura?"),
-      choice("inseguridad_conduccion", "¿Conoce alguna razón para considerar inseguro para usted o terceros conducir vehículos?"),
-      text("risk_observations", "Observaciones del médico: especificar cada respuesta afirmativa", true),
-    ],
-  },
-  {
-    title: "12. Examen neurológico para tareas de riesgo",
-    fields: [
-      choice("test_dedo_nariz_result", "Prueba dedo-nariz", options("Normal", "Anormal")),
-      text("test_dedo_nariz_description", "Descripción: Prueba dedo-nariz", true),
-      choice("test_romberg_result", "Prueba de Romberg", options("Normal", "Anormal")),
-      text("test_romberg_description", "Descripción: Prueba de Romberg", true),
-      choice("test_seguimiento_ocular_result", "Prueba de seguimiento ocular", options("Normal", "Anormal")),
-      text("test_seguimiento_ocular_description", "Descripción: Prueba de seguimiento ocular", true),
-      choice("exam_miembro_sup_result", "Miembros superiores (sensitivo y motor)", options("Normal", "Anormal")),
-      text("exam_miembro_sup_description", "Descripción: Miembros superiores (sensitivo y motor)", true),
-      choice("exam_miembro_inf_result", "Miembros inferiores (sensitivo y motor)", options("Normal", "Anormal")),
-      text("exam_miembro_inf_description", "Descripción: Miembros inferiores (sensitivo y motor)", true),
-    ],
-  },
-  {
-    title: "13. Examen oftalmológico para tareas de riesgo",
-    layout: "risk-vision",
-    fields: [
-      text("risk_visual_cercana_oi", "Agudeza visual cercana · OI"),
-      text("risk_visual_cercana_od", "Agudeza visual cercana · OD"),
-      text("risk_visual_cercana_binocular", "Agudeza visual cercana · Binocular"),
-      text("risk_visual_lejana_oi", "Agudeza visual lejana · OI"),
-      text("risk_visual_lejana_od", "Agudeza visual lejana · OD"),
-      text("risk_visual_lejana_binocular", "Agudeza visual lejana · Binocular"),
-      text("risk_discriminacion_colores_oi", "Discriminación de colores · OI"),
-      text("risk_discriminacion_colores_od", "Discriminación de colores · OD"),
-      text("risk_discriminacion_colores_binocular", "Discriminación de colores · Binocular"),
-      text("risk_campimetria_oi", "Campimetría · OI"),
-      text("risk_campimetria_od", "Campimetría · OD"),
-      text("risk_campimetria_binocular", "Campimetría · Binocular"),
-      text("risk_vision_dictamen", "Dictamen oftalmológico", true),
-    ],
-  },
-  {
-    title: "14. Dictamen médico para tareas de riesgo",
-    fields: [
-      choice("risk_medical_conclusion", "En las evaluaciones realizadas en este formulario el día de la fecha", options(
-        "No se evidencian limitaciones para trabajos en altura, espacios confinados y conducción de vehículos.",
-        "Se evidencian limitaciones para trabajos en altura, espacios confinados y conducción de vehículos."
-      )),
-      text("risk_medical_limitations", "Especificar las limitaciones y comunicar al servicio médico de la empresa en forma inmediata", true),
-      text("risk_medical_observations", "Observaciones del médico", true),
     ],
   },
 ];
