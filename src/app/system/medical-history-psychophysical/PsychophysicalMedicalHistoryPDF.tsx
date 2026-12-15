@@ -8,7 +8,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-import { psychophysicalSections } from "./fields";
+import { psychophysicalSections, riskVisionRows, riskVisionColumns } from "./fields";
 
 const styles = StyleSheet.create({
   page: {
@@ -132,8 +132,30 @@ export function PsychophysicalMedicalHistoryPDF({
           </View>
           <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{section.title}</Text>
+            {section.layout === "risk-vision" && (
+              <View style={{ padding: 7 }}>
+                <View style={{ flexDirection: "row" }}>
+                  <Text style={{ width: "40%", fontWeight: "bold" }}>Agudeza visual</Text>
+                  {riskVisionColumns.map((column) => (
+                    <Text key={column} style={{ width: "20%", fontWeight: "bold" }}>
+                      {column === "binocular" ? "Binocular" : column.toUpperCase()}
+                    </Text>
+                  ))}
+                </View>
+                {riskVisionRows.map((row) => (
+                  <View key={row.key} style={{ flexDirection: "row", minHeight: 20 }} wrap={false}>
+                    <Text style={{ width: "40%" }}>{row.label}</Text>
+                    {riskVisionColumns.map((column) => (
+                      <Text key={column} style={{ width: "20%", borderBottomWidth: 0.5, borderBottomColor: "#94a3b8" }}>
+                        {getDisplayValue(data, `risk_${row.key}_${column}`)}
+                      </Text>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            )}
             <View style={styles.grid}>
-              {section.fields.map((field) => (
+              {section.fields.filter((field) => section.layout !== "risk-vision" || field.key === "risk_vision_dictamen").map((field) => (
                 <View
                   key={field.key}
                   style={[
@@ -150,9 +172,9 @@ export function PsychophysicalMedicalHistoryPDF({
               ))}
             </View>
           </View>
-          {index === 9 && (
+          {index === psychophysicalSections.length - 1 && (
             <View
-              style={{ flexDirection: "row", gap: 36, marginTop: 28 }}
+              style={{ flexDirection: "row", gap: 36, marginTop: 55 }}
               wrap={false}
             >
               <View
@@ -163,7 +185,7 @@ export function PsychophysicalMedicalHistoryPDF({
                   paddingTop: 5,
                 }}
               >
-                <Text>Firma y sello del profesional</Text>
+                <Text>Firma y matrícula del médico responsable</Text>
               </View>
               <View
                 style={{
@@ -173,7 +195,7 @@ export function PsychophysicalMedicalHistoryPDF({
                   paddingTop: 5,
                 }}
               >
-                <Text>Firma del postulante · Aclaración · DNI</Text>
+                <Text>Firma y declaración del trabajador</Text>
               </View>
             </View>
           )}
