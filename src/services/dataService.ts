@@ -6,6 +6,9 @@ import type {
   UserSecretary,
   PsychotechnicalAppointment,
   AppointmentNewPatient,
+  ExamType,
+  PaymentMethod,
+  PaymentConfig,
   PatientWorkflowStatus,
   MedicalRecord,
   Studies,
@@ -48,9 +51,14 @@ export const dataService = {
     return response.data as PsychotechnicalAppointment[];
   },
 
-  async getAvailableAppointmentSlots(date: string): Promise<string[]> {
-    const response = await apiClient.get("/appointments/available", {params: {date}, withCredentials: true});
+  async getAvailableAppointmentSlots(date: string, exam_type: ExamType = "psicofisico"): Promise<string[]> {
+    const response = await apiClient.get("/appointments/available", {params: {date, exam_type}, withCredentials: true});
     return response.data.slots as string[];
+  },
+
+  async getAppointmentPaymentConfig(): Promise<PaymentConfig> {
+    const response = await apiClient.get("/appointments/payment-config", {withCredentials: true});
+    return response.data as PaymentConfig;
   },
 
   async createAppointment(
@@ -58,12 +66,19 @@ export const dataService = {
     date: string,
     time: string,
     new_patient?: AppointmentNewPatient,
+    exam_type: ExamType = "psicofisico",
+    phone?: string,
+    payment_method?: PaymentMethod,
   ): Promise<void> {
     await apiClient.post(
       "/appointments",
-      {patient_id: patient_id ?? undefined, new_patient, date, time},
+      {patient_id: patient_id ?? undefined, new_patient, date, time, exam_type, phone, payment_method},
       {withCredentials: true},
     );
+  },
+
+  async confirmAppointmentPayment(appointment_id: string): Promise<void> {
+    await apiClient.post(`/appointments/${appointment_id}/confirm-payment`, {}, {withCredentials: true});
   },
 
   async cancelAppointment(appointment_id: string): Promise<void> {
