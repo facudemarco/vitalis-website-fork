@@ -20,7 +20,8 @@ import {
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
 import { PsychophysicalMedicalHistoryPDF } from "../PsychophysicalMedicalHistoryPDF";
-import { psychophysicalSections } from "../fields";
+import { fieldCode, psychophysicalSections, signatureSlots } from "../fields";
+import CanvasFirm from "@/app/system/medical-history/components/CanvasFirm";
 
 type Props = { params: Promise<{ id: string }> };
 const allowedRoles = ["admin", "secretary", "professional"];
@@ -248,6 +249,14 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
         onSave={() => save("draft")}
       />
 
+      <div className="mx-auto mb-4 max-w-5xl rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
+        <h2 className="mb-2 font-bold text-[#225887]">Normativa de referencia</h2>
+        <ul className="list-disc space-y-1 pl-5">
+          {["Ley 24.449 (Tránsito)", "Ley 26.363 (ANSV)", "Decreto 196/2025",
+            "Disposiciones ANSV 54/2025, 219/2025, 300/2025 y 207/2009",
+            "Ley 19.587 y Ley 7.229", "Decreto 658/96", "Resolución SRT 37/2010"].map((law) => <li key={law}>{law}</li>)}
+        </ul>
+      </div>
       <form
         className="mt-4 rounded-xl bg-white"
         onSubmit={(event) => event.preventDefault()}
@@ -267,7 +276,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                 ["phone", "Teléfono"],
               ].map(([key, label]) => (
                 <label key={key} className="text-sm font-medium text-slate-700">
-                  {label}
+                  {label} <strong className="text-xs">[{fieldCode({key, label})}]</strong>
                   <input
                     className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal"
                     type={key === "birth_date" ? "date" : "text"}
@@ -286,11 +295,11 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           <Accordion type="multiple" className="w-full">
             {psychophysicalSections.slice(0, 1).map((section) => (
               <AccordionItem key={section.title} value={section.title}>
-                <AccordionTrigger className="text-left text-base font-semibold text-[#225887]">
+                <AccordionTrigger className="bg-[#a9d66b] text-left text-base font-semibold text-[#214d36]">
                   {section.title}
                 </AccordionTrigger>
                 <AccordionContent>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 rounded-b-lg border border-slate-300 bg-white p-4 md:grid-cols-2">
                     {section.fields
                       .filter(
                         (field) =>
@@ -309,7 +318,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                           className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
                         >
                           <span className="mb-1 block font-medium text-slate-700">
-                            {field.label}
+                            {field.label} <strong className="text-[#225887]">[{fieldCode(field)}]</strong>
                           </span>
                           {field.options ? (
                             <select
@@ -363,18 +372,18 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
             ))}
             {psychophysicalSections.slice(1).map((section) => (
               <AccordionItem key={section.title} value={section.title}>
-                <AccordionTrigger className="text-left text-base font-semibold text-[#225887]">
+                <AccordionTrigger className="bg-[#a9d66b] text-left text-base font-semibold text-[#214d36]">
                   {section.title}
                 </AccordionTrigger>
                 <AccordionContent>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 rounded-b-lg border border-slate-300 bg-white p-4 md:grid-cols-2">
                     {section.fields.map((field) => (
                       <label
                         key={field.key}
                         className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
                       >
                         <span className="mb-1 block font-medium text-slate-700">
-                          {field.label}
+                          {field.label} <strong className="text-[#225887]">[{fieldCode(field)}]</strong>
                         </span>
                         {field.options ? (
                           <select
@@ -425,6 +434,25 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
               </AccordionItem>
             ))}
           </Accordion>
+          <section className="mt-6 overflow-hidden rounded-lg border border-slate-300">
+            <h2 className="bg-[#a9d66b] px-4 py-3 font-bold text-[#214d36]">Firmas y sellos</h2>
+            <div className="grid gap-4 p-4 md:grid-cols-2">
+              {signatureSlots.map(({key, label}) => (
+                <div key={key} className="rounded-lg border border-slate-300 p-3">
+                  <h3 className="mb-3 bg-[#c8e8f2] p-2 font-semibold">{label} <strong>[{key}]</strong></h3>
+                  {data[key] ? <div className="space-y-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img alt={label} src={data[key]} className="max-h-40 max-w-full object-contain" />
+                    <button type="button" className="text-sm text-red-700 underline" onClick={() => setData(current => ({...current, [key]: ""}))}>Quitar imagen</button>
+                  </div> : <CanvasFirm uploadOnSave={false} onSave={(blob) => {
+                    const reader = new FileReader();
+                    reader.onload = () => { if (typeof reader.result === "string") { const image = reader.result; setData(current => ({...current, [key]: image})); } };
+                    reader.readAsDataURL(blob);
+                  }} />}
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </form>
 
