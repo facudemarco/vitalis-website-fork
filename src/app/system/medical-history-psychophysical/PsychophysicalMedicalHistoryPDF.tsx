@@ -8,7 +8,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-import { psychophysicalSections } from "./fields";
+import { fieldCode, psychophysicalSections, signatureSlots } from "./fields";
 
 const styles = StyleSheet.create({
   page: {
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   sectionTitle: {
-    backgroundColor: "#e7f4fa",
+    backgroundColor: "#a9d66b",
     color: "#225887",
     fontSize: 9,
     fontWeight: "bold",
@@ -130,6 +130,10 @@ export function PsychophysicalMedicalHistoryPDF({
               </Text>
             </View>
           </View>
+          {index === 0 && <View style={{marginBottom: 10}}>
+            <Text style={styles.label}>Normativa de referencia</Text>
+            <Text>Leyes 24.449, 26.363, 19.587 y 7.229. Decreto 196/2025. Disposiciones ANSV 54/2025, 219/2025, 300/2025 y 207/2009. Decreto 658/96. Resolución SRT 37/2010.</Text>
+          </View>}
           <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.grid}>
@@ -142,7 +146,7 @@ export function PsychophysicalMedicalHistoryPDF({
                   ]}
                   wrap={false}
                 >
-                  <Text style={styles.label}>{field.label}</Text>
+                  <Text style={styles.label}>{field.label} [{fieldCode(field)}]</Text>
                   <Text style={styles.value}>
                     {getDisplayValue(data, field.key)}
                   </Text>
@@ -150,31 +154,17 @@ export function PsychophysicalMedicalHistoryPDF({
               ))}
             </View>
           </View>
-          {index === 9 && (
-            <View
-              style={{ flexDirection: "row", gap: 36, marginTop: 28 }}
-              wrap={false}
-            >
-              <View
-                style={{
-                  flex: 1,
-                  borderTopWidth: 1,
-                  borderTopColor: "#475569",
-                  paddingTop: 5,
-                }}
-              >
-                <Text>Firma y sello del profesional</Text>
-              </View>
-              <View
-                style={{
-                  flex: 1,
-                  borderTopWidth: 1,
-                  borderTopColor: "#475569",
-                  paddingTop: 5,
-                }}
-              >
-                <Text>Firma del postulante · Aclaración · DNI</Text>
-              </View>
+          {index === psychophysicalSections.length - 1 && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Firmas y sellos</Text>
+              {signatureSlots.map(({key, label}) => (
+                <View key={key} style={{padding: 6, borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1"}} wrap={false}>
+                  <Text style={styles.label}>{label} [{key}]</Text>
+                  {typeof data?.[key] === "string" && String(data[key]).startsWith("data:image/")
+                    ? <Image src={String(data[key])} style={{width: 150, height: 55, objectFit: "contain"}} />
+                    : <Text>________________________________</Text>}
+                </View>
+              ))}
             </View>
           )}
           <Text
