@@ -129,7 +129,20 @@ export interface UserPatient {
   study_type?: string;
 }
 
+export type ExamType = "preocupacional" | "psicofisico" | "psicotecnico";
+export type PaymentMethod = "transferencia" | "efectivo" | "echeq";
+export interface PaymentConfig {
+  prices: Partial<Record<PaymentMethod, string>>;
+  alias: string;
+  whatsapp: string;
+  complementary_extra: boolean;
+}
 export interface PsychotechnicalAppointment {
+  exam_type?: ExamType;
+  payment_method?: PaymentMethod | null;
+  payment_amount?: string | null;
+  booking_phone?: string | null;
+  payment_status?: "pending" | "paid" | "not_required";
   id: string;
   patient_id: string;
   patient_name: string;
