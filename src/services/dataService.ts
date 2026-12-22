@@ -9,6 +9,7 @@ import type {
   ExamType,
   PaymentMethod,
   PaymentConfig,
+  PaymentSettings,
   PatientWorkflowStatus,
   MedicalRecord,
   Studies,
@@ -59,6 +60,16 @@ export const dataService = {
   async getAppointmentPaymentConfig(): Promise<PaymentConfig> {
     const response = await apiClient.get("/appointments/payment-config", {withCredentials: true});
     return response.data as PaymentConfig;
+  },
+
+  async getPaymentSettings(): Promise<PaymentSettings> {
+    const response = await apiClient.get("/appointments/payment-settings", {withCredentials: true});
+    return response.data as PaymentSettings;
+  },
+
+  async updatePaymentSettings(settings: PaymentSettings): Promise<PaymentSettings> {
+    const response = await apiClient.put("/appointments/payment-settings", settings, {withCredentials: true});
+    return response.data as PaymentSettings;
   },
 
   async createAppointment(
@@ -688,3 +699,4 @@ export const dataService = {
     return response.data;
   },
 };
+
