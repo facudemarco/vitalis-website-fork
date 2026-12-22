@@ -131,7 +131,16 @@ export interface UserPatient {
 
 export type ExamType = "preocupacional" | "psicofisico" | "psicotecnico";
 export type PaymentMethod = "transferencia" | "efectivo" | "echeq";
+export interface PaymentSettings {
+  show_prices: boolean;
+  transferencia: string | null;
+  efectivo: string | null;
+  echeq: string | null;
+  alias: string;
+  whatsapp: string;
+}
 export interface PaymentConfig {
+  show_prices: boolean;
   prices: Partial<Record<PaymentMethod, string>>;
   alias: string;
   whatsapp: string;
@@ -771,3 +780,4 @@ export interface Ticket {
   created_at?: string;
   updated_at?: string;
 }
+
