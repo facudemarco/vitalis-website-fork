@@ -9,7 +9,8 @@ const fields = psychophysicalSections.flatMap(section => section.fields);
 const signaturePositions: Record<string, [number, number, number, number, number]> = {
   clinical_signature: [2, 85, 755, 180, 62],
   clinical_patient_signature: [2, 395, 755, 150, 60],
-  director_patient_signature: [4, 65, 740, 130, 35],
+  complementary_director_signature: [4, 95, 640, 425, 38],
+  director_patient_signature: [4, 65, 742, 130, 34],
   ophthalmology_patient_signature: [6, 65, 245, 130, 33],
   audiology_patient_signature: [8, 65, 405, 130, 33],
   psychology_patient_signature: [9, 95, 745, 165, 58],

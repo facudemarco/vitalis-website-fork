@@ -434,7 +434,14 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
               {signatureSlots.map(({key, label}) => (
                 <div key={key} className="rounded-lg border border-slate-300 p-3">
                   <h3 className="mb-3 font-semibold">{label} </h3>
-                  {data[key] ? <div className="space-y-2">
+                  {["declaration_name", "declaration_dni", "applicant_name", "applicant_dni"].includes(key) ? (
+                    <input
+                      aria-label={label}
+                      className="w-full rounded-md border border-slate-300 px-3 py-2"
+                      value={data[key] || ""}
+                      onChange={event => setData(current => ({...current, [key]: event.target.value}))}
+                    />
+                  ) : data[key] ? <div className="space-y-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img alt={label} src={data[key]} className="max-h-40 max-w-full object-contain" />
                     <button type="button" className="text-sm text-red-700 underline" onClick={() => setData(current => ({...current, [key]: ""}))}>Quitar imagen</button>

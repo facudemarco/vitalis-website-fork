@@ -753,6 +753,7 @@ export const signatureSlots = [
   {key: "laboral_signature", label: "Firma y sello del médico laboral"},
   {key: "patient_signature", label: "Firma del postulante"},
   {key: "clinical_patient_signature", label: "Firma del postulante · Evaluación clínica"},
+  {key: "complementary_director_signature", label: "Firma y sello del director · Estudios complementarios"},
   {key: "director_patient_signature", label: "Firma del postulante · Dictamen"},
   {key: "ophthalmology_patient_signature", label: "Firma del postulante · Oftalmología"},
   {key: "audiology_patient_signature", label: "Firma del solicitante · Fonoaudiología"},
