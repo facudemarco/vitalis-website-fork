@@ -36,7 +36,8 @@ function writeText(page: ReturnType<PDFDocument["getPages"]>[number], font: PDFF
   let text = safeText(value);
   const size = Math.min(8, Math.max(5, 8 * width / Math.max(width, font.widthOfTextAtSize(text, 8))));
   while (text.length && font.widthOfTextAtSize(text, size) > width) text = text.slice(0, -1);
-  page.drawText(text, {x, y: page.getHeight() - y, size, font, color: rgb(0, 0, 0)});
+  const box = page.getCropBox();
+  page.drawText(text, {x: box.x + x, y: box.y + box.height - y, size, font, color: rgb(0, 0, 0)});
 }
 
 export async function createPsychophysicalPrint(data: Record<string, string>): Promise<Blob> {
@@ -53,7 +54,16 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
     if (!pos) { supplementary.push([field.label, value]); continue; }
     const page = pages[pos.p - 1];
     if (!page) continue;
-    if (pos.points && field.options) {
+    if (field.key === "review_date" && pos.p === 1) {
+      const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (iso) {
+        writeText(page, font, iso[3], 362, 418, 17);
+        writeText(page, font, iso[2], 397, 418, 17);
+        writeText(page, font, iso[1], 424, 418, 30);
+      } else {
+        writeText(page, font, value, 354, 418, 98);
+      }
+    } else if (pos.points && field.options) {
       const options = field.options;
       const aliases: Record<string, string> = {"Alterada": "Anormal", "Alterado": "Anormal", "Patológico": "Anormal"};
       let index = options.findIndex(option => option.toLocaleLowerCase() === value.toLocaleLowerCase());
@@ -68,9 +78,9 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
         continue;
       }
       const [x,y] = pos.points[index];
-      const h = page.getHeight();
-      page.drawLine({start: {x: x-3, y: h-y-3}, end: {x: x+3, y: h-y+3}, thickness: 1, color: rgb(0,0,0)});
-      page.drawLine({start: {x: x-3, y: h-y+3}, end: {x: x+3, y: h-y-3}, thickness: 1, color: rgb(0,0,0)});
+      const box = page.getCropBox(), h = box.y + box.height, left = box.x + x;
+      page.drawLine({start: {x: left-3, y: h-y-3}, end: {x: left+3, y: h-y+3}, thickness: 1, color: rgb(0,0,0)});
+      page.drawLine({start: {x: left-3, y: h-y+3}, end: {x: left+3, y: h-y-3}, thickness: 1, color: rgb(0,0,0)});
     } else if (pos.x !== undefined && pos.w) {
       const clean = safeText(value);
       if (font.widthOfTextAtSize(clean, 5) > pos.w || clean !== value.replace(/[\r\n\t]/g, " ")) {
@@ -105,7 +115,8 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
       const embedded = image.startsWith("data:image/png") ? await doc.embedPng(image) : await doc.embedJpg(image);
       const [p,x,y,w,h] = pos;
       const scale = Math.min(w / embedded.width, h / embedded.height);
-      pages[p-1].drawImage(embedded, {x: x+(w-embedded.width*scale)/2, y: pages[p-1].getHeight()-y-embedded.height*scale, width: embedded.width*scale, height: embedded.height*scale});
+      const box = pages[p-1].getCropBox();
+      pages[p-1].drawImage(embedded, {x: box.x+x+(w-embedded.width*scale)/2, y: box.y+box.height-y-embedded.height*scale, width: embedded.width*scale, height: embedded.height*scale});
     } catch { throw new Error("No se pudo incluir una firma: " + label); }
   }
   if (supplementary.length) {
@@ -123,3 +134,4 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
   const bytes = await doc.save();
   return new Blob([new Uint8Array(bytes)], {type: "application/pdf"});
 }
+
