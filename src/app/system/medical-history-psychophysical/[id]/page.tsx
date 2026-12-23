@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, Plus, Printer, Save } from "lucide-react";
 import { createPsychophysicalPrint } from "../createPsychophysicalPrint";
 import { useRouter } from "next/navigation";
@@ -20,14 +20,14 @@ import {
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
 
-import { isEmphasizedField, psychophysicalSections, signatureSlots, type Field } from "../fields";
+import { fieldCode, finalOpinionCodes, getSubsections, groupSignatures, psychophysicalSections, resolveSignature, setGroupSignature, signatureGroups, toggleVehicleAdaptation, vehicleAdaptationSelection, type Field } from "../fields";
 import CanvasFirm from "@/app/system/medical-history/components/CanvasFirm";
 
 type Props = { params: Promise<{ id: string }> };
 const allowedRoles = ["admin", "secretary", "professional"];
 
 const patientFieldKeys = [
-  "provider_code", "review_date", "first_names", "last_name", "dni",
+  "review_date", "first_names", "last_name", "dni",
   "sex", "birth_date", "company", "phone",
 ];
 const patientFields = patientFieldKeys.map(key =>
@@ -35,9 +35,34 @@ const patientFields = patientFieldKeys.map(key =>
 );
 
 function FieldLabel({field}: {field: Field}) {
-  return isEmphasizedField(field)
-    ? <strong className="font-bold">{field.label}</strong>
-    : <>{field.label}</>;
+  const code = fieldCode(field);
+  return <>{field.label}{code && <> <strong className="font-bold">[{code}]</strong></>}</>;
+}
+
+function FormField({field, data, onChange}: {field: Field; data: Record<string, string>; onChange: (key: string, value: string) => void}) {
+  const inputClass = "w-full rounded-md border border-slate-300 bg-white px-3 py-2";
+  if (field.key === "vehicle_adaptation") {
+    const selected = vehicleAdaptationSelection(data[field.key]);
+    return <fieldset className="rounded-md border border-slate-200 p-3 md:col-span-2">
+      <legend className="px-1 text-sm text-gray-900"><FieldLabel field={field} /></legend>
+      <p className="mb-2 text-xs text-slate-600">Podés seleccionar más de una opción.</p>
+      <div className="grid gap-2 md:grid-cols-2">
+        {field.options?.map(option => <label key={option} className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-4 accent-[#225887]" checked={selected.includes(option)} onChange={() => onChange(field.key, toggleVehicleAdaptation(data[field.key], option))} />
+          {option}
+        </label>)}
+      </div>
+    </fieldset>;
+  }
+  return <label className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}>
+    <span className="mb-1 block text-sm font-normal text-gray-900"><FieldLabel field={field} /></span>
+    {field.key === "final_opinion" && <span className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">{finalOpinionCodes.map(({value, code}) => <span key={code}><strong>[{code}]</strong> {value}</span>)}</span>}
+    {field.options ? <select className={inputClass} value={data[field.key] || ""} onChange={event => onChange(field.key, event.target.value)}>
+      <option value="">Seleccionar</option>
+      {field.options.map(option => <option key={option} value={option}>{option}</option>)}
+    </select> : field.multiline ? <textarea className={`min-h-20 ${inputClass}`} value={data[field.key] || ""} onChange={event => onChange(field.key, event.target.value)} /> :
+      <input className={inputClass} type={field.key.endsWith("_date") ? "date" : "text"} value={data[field.key] || ""} onChange={event => onChange(field.key, event.target.value)} />}
+  </label>;
 }
 
 export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
@@ -49,6 +74,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
   const [activeId, setActiveId] = useState("");
   const [data, setData] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"draft" | "completed">("draft");
+  const baseline = useRef<{data: Record<string,string>; status: "draft" | "completed"}>({data: {},status:"draft"});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -75,17 +101,20 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           setActiveId(selected.id);
           setData(selected.record_data || {});
           setStatus(selected.status);
+          baseline.current = {data: selected.record_data || {}, status: selected.status};
         } else {
           setActiveId("");
-          setData({
+          const initialData = {
             first_names: patientData.first_name || "",
             last_name: patientData.last_name || "",
             dni: patientData.dni || "",
             birth_date: patientData.date_of_birth || "",
             phone: patientData.phone || "",
             company: patientData.company_name || "",
-          });
+          };
+          setData(initialData);
           setStatus("draft");
+          baseline.current = {data: initialData, status: "draft"};
         }
       } catch (e: unknown) {
         const code = (e as { response?: { status?: number } })?.response
@@ -111,6 +140,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
     setActiveId(selected.id);
     setData(selected.record_data || {});
     setStatus(selected.status);
+    baseline.current = {data: selected.record_data || {}, status: selected.status};
     setNotice("");
     setError(null);
     setSaved(false);
@@ -139,6 +169,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
       setActiveId(created.id);
       setData(created.record_data || initialData);
       setStatus(created.status);
+      baseline.current = {data: created.record_data || initialData, status: created.status};
       setNotice("Se creó un borrador de la ficha psicofísica.");
     } catch (e: unknown) {
       const code = (e as { response?: { status?: number } })?.response?.status;
@@ -159,17 +190,26 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
     setNotice("");
     setSaved(false);
     try {
+      const original = baseline.current;
+      const changes = Object.fromEntries(Object.entries(data).filter(([key, value]) => value !== (original.data[key] ?? "")));
+      const originalValues = Object.fromEntries(Object.keys(changes).map(key => [key, original.data[key] ?? null]));
+      const changeStatus = nextStatus !== original.status;
       const updated = activeId
-        ? await dataService.updatePsychophysicalMedicalRecord(activeId, data, nextStatus)
+        ? await dataService.patchPsychophysicalMedicalRecord(activeId, changes, originalValues, changeStatus ? nextStatus : undefined, changeStatus ? original.status : undefined)
         : await dataService.createPsychophysicalMedicalRecord(patientId, data, nextStatus);
       setRecords((current) => activeId
         ? current.map((record) => (record.id === activeId ? updated : record))
         : [updated, ...current]);
       setActiveId(updated.id);
-      if (Object.entries(data).some(([key, value]) => (updated.record_data?.[key] ?? "") !== value)) {
+      const submitted = activeId ? changes : data;
+      if (Object.entries(submitted).some(([key, value]) => (updated.record_data?.[key] ?? "") !== value)) {
         setError("No se pudo confirmar que se guardaron todos los datos. El formulario sigue disponible para reintentar.");
         return;
       }
+      // Apply colleagues' saved changes without losing edits made locally while saving.
+      const latest = updated.record_data || {};
+      baseline.current = {data: latest, status: updated.status};
+      setData(current => ({...latest,...Object.fromEntries(Object.entries(current).filter(([key,value]) => value !== (data[key] ?? "")))}));
       setStatus(updated.status);
       setSaved(true);
       setNotice(
@@ -182,7 +222,9 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
       setError(
         code === 403
           ? "No tenés permisos para modificar esta ficha."
-          : "No se pudo guardar la ficha psicofísica. Los datos siguen en pantalla.",
+          : code === 409
+            ? "Otro profesional modificó uno de los mismos campos. No se sobrescribió ningún dato. Conservá tus cambios y volvé a cargar la ficha para revisar las modificaciones."
+            : "No se pudo guardar la ficha psicofísica. Los datos siguen en pantalla.",
       );
     } finally {
       setSaving(false);
@@ -255,9 +297,12 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
         saved={saved}
         saving={saving}
         showLegalNotice={false}
-        onSave={() => save("draft")}
+        onSave={() => save(status)}
       />
 
+      <div className="mx-auto mb-3 flex max-w-5xl justify-end px-4 text-sm text-gray-900">
+        <span>Código Prestador <strong>[CODPRESTA]</strong>: <span className="ml-1 inline-block min-w-32 border-b border-slate-400">{process.env.NEXT_PUBLIC_VITALIS_PROVIDER_CODE || ""}</span></span>
+      </div>
       <div className="mx-auto mb-4 max-w-5xl rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
         <h2 className="mb-2 font-bold text-[#225887]">Normativa de referencia</h2>
         <ul className="list-disc space-y-1 pl-5">
@@ -301,134 +346,18 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
             </div>
           </section>
           <Accordion collapsible type="single" className="w-full">
-            {psychophysicalSections.slice(0, 1).map((section) => (
+            {psychophysicalSections.map((section, index) => (
               <AccordionItem key={section.title} value={section.title}>
-                <AccordionTrigger>
-                  {section.title}
-                </AccordionTrigger>
+                <AccordionTrigger>{section.title}</AccordionTrigger>
                 <AccordionContent>
-                  <div className="grid grid-cols-1 gap-4 bg-white py-3 md:grid-cols-2">
-                    {section.fields
-                      .filter(
-                        (field) =>
-                          !patientFieldKeys.includes(field.key),
-                      )
-                      .map((field) => (
-                        <label
-                          key={field.key}
-                          className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
-                        >
-                          <span className="mb-1 block text-lg font-normal text-gray-900">
-                            <FieldLabel field={field} />
-                          </span>
-                          {field.options ? (
-                            <select
-                              className="w-full border border-gray-500 bg-white p-2"
-                              value={data[field.key] || ""}
-                              onChange={(event) =>
-                                setData((current) => ({
-                                  ...current,
-                                  [field.key]: event.target.value,
-                                }))
-                              }
-                            >
-                              <option value="">Seleccionar</option>
-                              {field.options.map((option) => (
-                                <option key={option} value={option}>
-                                  {option}
-                                </option>
-                              ))}
-                            </select>
-                          ) : field.multiline ? (
-                            <textarea
-                              className="min-h-20 w-full border border-gray-500 p-2"
-                              value={data[field.key] || ""}
-                              onChange={(event) =>
-                                setData((current) => ({
-                                  ...current,
-                                  [field.key]: event.target.value,
-                                }))
-                              }
-                            />
-                          ) : (
-                            <input
-                              className="w-full border border-gray-500 p-2"
-                              type={
-                                field.key.endsWith("_date") ? "date" : "text"
-                              }
-                              value={data[field.key] || ""}
-                              onChange={(event) =>
-                                setData((current) => ({
-                                  ...current,
-                                  [field.key]: event.target.value,
-                                }))
-                              }
-                            />
-                          )}
-                        </label>
-                      ))}
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-            {psychophysicalSections.slice(1).map((section) => (
-              <AccordionItem key={section.title} value={section.title}>
-                <AccordionTrigger>
-                  {section.title}
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="grid grid-cols-1 gap-4 rounded-b-lg border border-slate-300 bg-white p-4 md:grid-cols-2">
-                    {section.fields.map((field) => (
-                      <label
-                        key={field.key}
-                        className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
-                      >
-                        <span className="mb-1 block text-lg font-normal text-gray-900">
-                          <FieldLabel field={field} />
-                        </span>
-                        {field.options ? (
-                          <select
-                            className={`w-full rounded-md border border-slate-300 bg-white px-3 py-2 ${field.key === "final_opinion" ? "font-bold" : ""}`}
-                            value={data[field.key] || ""}
-                            onChange={(event) =>
-                              setData((current) => ({
-                                ...current,
-                                [field.key]: event.target.value,
-                              }))
-                            }
-                          >
-                            <option value="">Seleccionar</option>
-                            {field.options.map((option) => (
-                              <option key={option} value={option}>
-                                {option}
-                              </option>
-                            ))}
-                          </select>
-                        ) : field.multiline ? (
-                          <textarea
-                            className="min-h-20 w-full rounded-md border border-slate-300 px-3 py-2"
-                            value={data[field.key] || ""}
-                            onChange={(event) =>
-                              setData((current) => ({
-                                ...current,
-                                [field.key]: event.target.value,
-                              }))
-                            }
-                          />
-                        ) : (
-                          <input
-                            className="w-full rounded-md border border-slate-300 px-3 py-2"
-                            type={field.key.endsWith("_date") ? "date" : "text"}
-                            value={data[field.key] || ""}
-                            onChange={(event) =>
-                              setData((current) => ({
-                                ...current,
-                                [field.key]: event.target.value,
-                              }))
-                            }
-                          />
-                        )}
-                      </label>
+                  <div className="space-y-4 rounded-b-lg border border-slate-200 bg-white p-4">
+                    {getSubsections(section).map(subsection => (
+                      <section key={subsection.title || section.title} className={subsection.title ? "overflow-hidden rounded-lg border border-slate-300" : ""}>
+                        {subsection.title && <h3 className="border-b border-[#c0db98] bg-[#e4f1d2] px-4 py-2.5 text-base font-bold text-[#225887]">{subsection.title}</h3>}
+                        <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${subsection.title ? "p-4" : ""}`}>
+                          {subsection.fields.filter(field => index !== 0 || (field.key !== "provider_code" && !patientFieldKeys.includes(field.key))).map(field => <FormField key={field.key} field={field} data={data} onChange={(key,value) => setData(current => ({...current,[key]:value}))} />)}
+                        </div>
+                      </section>
                     ))}
                   </div>
                 </AccordionContent>
@@ -437,35 +366,45 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           </Accordion>
           <section className="mt-6 overflow-hidden rounded-lg border border-slate-300">
             <h2 className="border-b border-gray-300 px-5 py-3 text-xl font-bold">Firmas y sellos</h2>
+            <p className="px-5 pt-3 text-sm text-slate-600">Cargá una sola firma por persona. Se repetirá en los espacios correspondientes al imprimir. Si una persona cumple varios roles, reutilizá su firma existente.</p>
             <div className="grid gap-4 p-4 md:grid-cols-2">
-              {signatureSlots.map(({key, label, emphasisLabels}) => (
-                <div key={key} className="rounded-lg border border-slate-300 p-3">
-                  <h3 className={`mb-2 ${emphasisLabels?.length ? "font-bold" : "font-semibold"}`}>{label}</h3>
-                  {!!emphasisLabels?.length && (
-                    <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
-                      {emphasisLabels.map(emphasisLabel => (
-                        <strong key={emphasisLabel} className="font-bold">{emphasisLabel}</strong>
-                      ))}
-                    </div>
-                  )}
-                  {["declaration_name", "declaration_dni", "applicant_name", "applicant_dni"].includes(key) ? (
-                    <input
-                      aria-label={label}
-                      className="w-full rounded-md border border-slate-300 px-3 py-2"
-                      value={data[key] || ""}
-                      onChange={event => setData(current => ({...current, [key]: event.target.value}))}
-                    />
-                  ) : data[key] ? <div className="space-y-2">
+              {signatureGroups.map(group => {
+                const images = groupSignatures(data, group);
+                const image = images.length === 1 ? images[0] : "";
+                const reusable = signatureGroups.filter(other => other.key !== group.key && other.key !== "patient_signature" && group.key !== "patient_signature" && groupSignatures(data, other).length === 1);
+                return <section key={group.key} aria-label={group.label} className="rounded-lg border border-slate-300 p-3">
+                  <h3 className="mb-1 font-semibold">{group.label}</h3>
+                  <p className="mb-2 text-xs text-slate-600">{group.placement}</p>
+                  {!!group.codeLabels?.length && <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-700">
+                    {group.codeLabels.map(({label,code}) => <span key={code}>{label} <strong>[{code}]</strong></span>)}
+                  </div>}
+                  {images.length > 1 && <div className="mb-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+                    Hay varias firmas históricas distintas en este grupo. Se conservan en sus espacios originales al imprimir. Para unificarlas, cargá una nueva firma o elegí una del mismo firmante.
+                  </div>}
+                  {image ? <div className="space-y-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img alt={label} src={data[key]} className="max-h-40 max-w-full object-contain" />
-                    <button type="button" className="text-sm text-red-700 underline" onClick={() => setData(current => ({...current, [key]: ""}))}>Quitar imagen</button>
-                  </div> : <CanvasFirm uploadOnSave={false} onSave={(blob) => {
+                    <img alt={`Firma de ${group.label}`} src={image} className="max-h-40 max-w-full object-contain" />
+                    <button type="button" className="text-sm text-red-700 underline" onClick={() => setData(current => setGroupSignature(current, group, ""))}>Quitar firma de este grupo</button>
+                  </div> : <CanvasFirm key={group.key} uploadOnSave={false} onSave={blob => {
                     const reader = new FileReader();
-                    reader.onload = () => { if (typeof reader.result === "string") { const image = reader.result; setData(current => ({...current, [key]: image})); } };
+                    reader.onload = () => { if (typeof reader.result === "string") { const value = reader.result; setData(current => setGroupSignature(current, group, value)); } };
                     reader.readAsDataURL(blob);
                   }} />}
-                </div>
-              ))}
+                  {reusable.length > 0 && <label className="mt-3 block text-xs text-slate-700">Reutilizar firma del mismo profesional
+                    <select aria-label={`Reutilizar firma para ${group.label}`} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-2 text-sm" value="" onChange={event => {
+                      const other = reusable.find(other => other.key === event.target.value);
+                      if (other) setData(current => setGroupSignature(current, group, resolveSignature(current, other.key)));
+                    }}>
+                      <option value="">Seleccionar firma existente</option>
+                      {reusable.map(other => <option key={other.key} value={other.key}>{other.label}</option>)}
+                    </select>
+                  </label>}
+                  {group.key === "patient_signature" && <div className="mt-4 grid gap-3 md:grid-cols-2">
+                    <label className="text-sm">Aclaración del postulante<input className="mt-1 w-full rounded-md border border-slate-300 px-2 py-2" value={data.applicant_name || data.declaration_name || ""} onChange={event => setData(current => ({...current, applicant_name:event.target.value, declaration_name:event.target.value}))} /></label>
+                    <label className="text-sm">DNI del postulante<input className="mt-1 w-full rounded-md border border-slate-300 px-2 py-2" value={data.applicant_dni || data.declaration_dni || ""} onChange={event => setData(current => ({...current, applicant_dni:event.target.value, declaration_dni:event.target.value}))} /></label>
+                  </div>}
+                </section>
+              })}
             </div>
           </section>
         </div>
@@ -500,18 +439,8 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
             id="psychophysical-record"
             className="rounded-md border px-3 py-2 text-sm"
             value={activeId}
-            onChange={(event) => {
-              const selected = records.find(
-                (record) => record.id === event.target.value,
-              );
-              if (selected) {
-                setActiveId(selected.id);
-                setData(selected.record_data || {});
-                setStatus(selected.status);
-                setNotice("");
-                setSaved(false);
-              }
-            }}
+            disabled={saving}
+            onChange={event => selectRecord(event.target.value)}
           >
             {!records.length && <option value="">Sin fichas guardadas</option>}
             {records.map((record) => (

@@ -22,7 +22,7 @@ export const psychophysicalSections: Section[] = [
   {
     title: "1. Datos personales y del examen",
     fields: [
-      text("provider_code", "Código de prestador"),
+      text("provider_code", "Código Prestador"),
       text("review_date", "Fecha del examen"),
       text("company", "Empresa"),
       text("last_name", "Apellido"),
@@ -720,76 +720,112 @@ export const psychophysicalSections: Section[] = [
   },
 ];
 
-// Los marcadores de la plantilla de referencia indican qué etiquetas resaltar.
-const emphasizedFieldKeys = new Set<string>([
-  "provider_code",
-  "review_date",
-  "last_name",
-  "first_names",
-  "dni",
-  "sex",
-  "vehicle_adaptation",
-  "cardiology_diagnosis",
-  "final_clinical_diagnosis",
-  "final_clinical_diagnosis_detail",
-  "final_cardiology_diagnosis_detail",
-  "final_systemic_diagnosis_detail",
-  "final_cardiology_diagnosis",
-  "final_systemic_diagnosis",
-  "final_fundus_pathology",
-  "final_visual_field_pathology",
-  "final_ophthalmology",
-  "final_ophthalmology_detail",
-  "final_hearing_aids",
-  "final_audiology",
-  "final_audiology_detail",
-  "final_neurology",
-  "final_neurology_detail",
-  "final_psychology",
-  "final_psychology_detail",
-  "medical_opinion_date",
-  "final_opinion",
-  "final_status_description",
-  "vision_correction_final",
-  "validity_days",
-]);
-
-export const isEmphasizedField = (field: Field): boolean => emphasizedFieldKeys.has(field.key);
-
-export type SignatureSlot = {
-  key: string;
-  label: string;
-  emphasisLabels?: string[];
+// The identifiers belong to the printed labels, never to the stored values.
+const templateCodes: Record<string, string> = {
+  provider_code: "CODPRESTA", review_date: "Fechrevori", last_name: "Apellido",
+  first_names: "Nombre", dni: "Doc", sex: "Sexo", vehicle_adaptation: "Adavehi",
+  cardiology_diagnosis: "FCDIAGCARD", final_clinical_diagnosis: "FCDIAGCLIN",
+  final_clinical_diagnosis_detail: "FCDIAGCLIN", final_cardiology_diagnosis_detail: "FCDIAGCARD",
+  final_systemic_diagnosis_detail: "FCDIAGESIS",
+  final_cardiology_diagnosis: "FCDIAGCARD", final_systemic_diagnosis: "FCDIAGESIS",
+  final_fundus_pathology: "OPATFONDO", final_visual_field_pathology: "OCAMPVIPAT",
+  final_ophthalmology: "ODIAGOFTAL", final_ophthalmology_detail: "ODIAGOFTAL", final_hearing_aids: "AUDICI",
+  final_audiology: "ADIAGAUDIT", final_audiology_detail: "ADIAGAUDIT",
+  final_neurology: "NDIAGNEURO", final_neurology_detail: "NDIAGNEURO",
+  final_psychology: "PPSICOPATO", final_psychology_detail: "PPSICOPATO", medical_opinion_date: "FECHREVMED",
+  final_opinion: "ESTADOMED", final_status_description: "DESESTADO",
+  vision_correction_final: "VISION", validity_days: "DIASVIG",
 };
+export const fieldCode = (field: Field): string | undefined => templateCodes[field.key];
+export const finalOpinionCodes = [{value: "Apto", code: "A"}, {value: "No apto", code: "N"}, {value: "Retenido", code: "R"}] as const;
 
-export const signatureSlots: SignatureSlot[] = [
-  {key: "clinical_signature", label: "Firma y sello del profesional clínico"},
-  {key: "ecg_signature", label: "Firma y sello de ECG"},
-  {key: "radiology_signature", label: "Firma y sello de radiología"},
-  {key: "eeg_signature", label: "Firma y sello de EEG"},
-  {key: "ophthalmology_signature", label: "Firma y sello de oftalmología"},
-  {key: "audiology_signature", label: "Firma y sello de audiología"},
-  {key: "psychologist_signature", label: "Firma y sello de psicología / psiquiatría"},
-  {key: "final_clinical_signature", label: "Firma y sello del profesional clínico", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
-  {key: "final_ophthalmology_signature", label: "Firma y sello del oftalmólogo", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
-  {key: "final_audiology_signature", label: "Firma y sello del audiólogo", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
-  {key: "final_neurology_signature", label: "Firma y sello del neurólogo", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
-  {key: "final_psychology_signature", label: "Firma y sello del psicólogo / psiquiatra", emphasisLabels: ["Psicólogo", "Psiquiatra", "Sello y matrícula (psicólogo)", "Sello y matrícula (psiquiatra)"]},
-  {key: "director_signature", label: "Firma y sello del director médico", emphasisLabels: ["Firma director médico", "Sello y matrícula"]},
-  {key: "laboral_signature", label: "Firma y sello del médico laboral", emphasisLabels: ["Firma médico laboral", "Sello y matrícula"]},
-  {key: "patient_signature", label: "Firma del postulante"},
-  {key: "clinical_patient_signature", label: "Firma del postulante · Evaluación clínica"},
-  {key: "complementary_director_signature", label: "Firma y sello del director · Estudios complementarios"},
-  {key: "director_patient_signature", label: "Firma del postulante · Dictamen"},
-  {key: "ophthalmology_patient_signature", label: "Firma del postulante · Oftalmología"},
-  {key: "audiology_patient_signature", label: "Firma del solicitante · Fonoaudiología"},
-  {key: "psychology_patient_signature", label: "Firma del postulante · Entrevista psicológica"},
-  {key: "psychology_interview_signature", label: "Firma y sello del profesional · Entrevista psicológica"},
-  {key: "declaration_signature", label: "Firma del solicitante · Declaración jurada"},
+export type Subsection = { title: string; fields: Field[] };
+const selectFields = (section: Section, keys: string[]) => keys.map(key => {
+  const field = section.fields.find(field => field.key === key);
+  if (!field) throw new Error("Unknown psychophysical field: " + key);
+  return field;
+});
+const studySection = psychophysicalSections[3];
+const finalSection = psychophysicalSections[8];
+
+const studySubsections: Subsection[] = [
+  {title: "Informe electrocardiograma (ECG)", fields: selectFields(studySection, ["ecg_result", "ecg_date", "ecg_report", "ecg_observations"])},
+  {title: "Informe radiológico", fields: selectFields(studySection, ["chest_xray_result", "chest_xray_date", "chest_xray_report", "other_xray_result", "other_xray_date", "other_xray_report", "chest_xray_observations"])},
+  {title: "Informe electroencefalograma (EEG)", fields: selectFields(studySection, ["eeg_result", "eeg_date", "eeg_report", "eeg_observations"])},
+  {title: "Informe laboratorio", fields: selectFields(studySection, ["laboratory_result", "laboratory_date", "laboratory_report", "substance_test_result", "substance_test_date", "laboratory_observations"])},
+  {title: "Test de sustancias", fields: selectFields(studySection, ["thc", "cocaine", "benzodiazepines", "amphetamines", "barbiturates", "substance_test_report"])},
+  {title: "Estudios complementarios", fields: selectFields(studySection, ["polysomnography", "polysomnography_observations", "echocardiogram", "echocardiogram_observations", "other_studies_1", "other_studies_2"])},
+];
+const finalSubsections: Subsection[] = [
+  {title: "Examen clínico", fields: finalSection.fields.slice(0, finalSection.fields.findIndex(f => f.key === "final_eye_acuity_left"))},
+  {title: "Examen oftalmológico", fields: finalSection.fields.slice(finalSection.fields.findIndex(f => f.key === "final_eye_acuity_left"), finalSection.fields.findIndex(f => f.key === "final_hearing_loss_left"))},
+  {title: "Examen audiológico", fields: finalSection.fields.slice(finalSection.fields.findIndex(f => f.key === "final_hearing_loss_left"), finalSection.fields.findIndex(f => f.key === "final_neurological_signs"))},
+  {title: "Examen neurológico", fields: finalSection.fields.slice(finalSection.fields.findIndex(f => f.key === "final_neurological_signs"), finalSection.fields.findIndex(f => f.key === "final_psych_attention"))},
+  {title: "Examen psicológico", fields: finalSection.fields.slice(finalSection.fields.findIndex(f => f.key === "final_psych_attention"), finalSection.fields.findIndex(f => f.key === "medical_opinion_date"))},
+  {title: "Resolución definitiva", fields: finalSection.fields.slice(finalSection.fields.findIndex(f => f.key === "medical_opinion_date"))},
+];
+export const getSubsections = (section: Section): Subsection[] =>
+  section === studySection ? studySubsections : section === finalSection ? finalSubsections : [{title: "", fields: section.fields}];
+
+export function vehicleAdaptationSelection(value: string | undefined): string[] {
+  if (!value) return [];
+  const field = psychophysicalSections[0].fields.find(f => f.key === "vehicle_adaptation")!;
+  const choices = field.options!;
+  // Keep old single-option records, comma-separated numeric values and the new JSON-array encoding.
+  try { const parsed: unknown = JSON.parse(value); if (Array.isArray(parsed)) return choices.filter(option => parsed.includes(option)); } catch { /* legacy string */ }
+  if (choices.includes(value)) return [value];
+  const codes = value.split(",").map(part => part.trim()).filter(part => /^[1-6]$/.test(part));
+  if (codes.length) return choices.filter(option => codes.includes(option.charAt(0)));
+  return [choices[choices.length - 1]];
+}
+export function toggleVehicleAdaptation(value: string | undefined, option: string): string {
+  const selected = vehicleAdaptationSelection(value);
+  const next = selected.includes(option) ? selected.filter(v => v !== option)
+    : option === "No requiere" ? [option] : [...selected.filter(v => v !== "No requiere"), option];
+  return next.length ? JSON.stringify(next) : "";
+}
+
+export type SignatureLabel = { label: string; code: string };
+export type SignatureGroup = { key: string; label: string; slots: string[]; placement: string; codeLabels?: SignatureLabel[] };
+const signatureLabels = (a: string, b: string, first = "Firma profesional"): SignatureLabel[] => [
+  {label: first, code: a}, {label: "Sello y matrícula", code: b}
+];
+// Only duplicate locations explicitly associated with the same professional are grouped.
+// Separate specialties can optionally reuse a signature when the actual signer is the same.
+export const signatureGroups: SignatureGroup[] = [
+  {key: "clinical_signature", label: "Profesional clínico", slots: ["clinical_signature", "final_clinical_signature"], placement: "Examen clínico y evaluación final", codeLabels: signatureLabels("FCPROFE", "FCMEDICO")},
+  {key: "ecg_signature", label: "Profesional de ECG", slots: ["ecg_signature"], placement: "Informe electrocardiograma"},
+  {key: "radiology_signature", label: "Profesional de radiología", slots: ["radiology_signature"], placement: "Informe radiológico"},
+  {key: "eeg_signature", label: "Profesional de EEG", slots: ["eeg_signature"], placement: "Informe electroencefalograma"},
+  {key: "ophthalmology_signature", label: "Profesional de oftalmología", slots: ["ophthalmology_signature", "final_ophthalmology_signature"], placement: "Oftalmología y evaluación final", codeLabels: signatureLabels("OPROFE", "OMEDICO")},
+  {key: "audiology_signature", label: "Profesional de fonoaudiología", slots: ["audiology_signature", "final_audiology_signature"], placement: "Fonoaudiología y evaluación final", codeLabels: signatureLabels("APROFE", "AMEDICO")},
+  {key: "final_neurology_signature", label: "Profesional de neurología", slots: ["final_neurology_signature"], placement: "Evaluación final neurológica", codeLabels: signatureLabels("NPROFE", "NMEDICO")},
+  {key: "psychologist_signature", label: "Profesional de psicología / psiquiatría", slots: ["psychologist_signature", "psychology_interview_signature", "final_psychology_signature"], placement: "Entrevista, informe y evaluación final", codeLabels: [{label:"Psicólogo", code:"PPROFE"}, {label:"Psiquiatra", code:"PPSIPROFE"}, {label:"Sello y matrícula (psicólogo)", code:"PMEDICO"}, {label:"Sello y matrícula (psiquiatra)", code:"PPSIQUIATRA"}]},
+  {key: "director_signature", label: "Director médico", slots: ["director_signature", "complementary_director_signature"], placement: "Estudios complementarios y resolución definitiva", codeLabels: signatureLabels("DIRPROFE", "DIRMED", "Firma director médico")},
+  {key: "laboral_signature", label: "Médico laboral", slots: ["laboral_signature"], placement: "Resolución definitiva", codeLabels: signatureLabels("MEDPROFE", "MEDLABO", "Firma médico laboral")},
+  {key: "patient_signature", label: "Postulante", slots: ["patient_signature", "clinical_patient_signature", "director_patient_signature", "ophthalmology_patient_signature", "audiology_patient_signature", "psychology_patient_signature", "declaration_signature"], placement: "Todas las firmas del postulante y declaración jurada"},
+];
+export const signatureSlots = signatureGroups.flatMap(group => group.slots.map(key => ({key, label: group.label}))).concat([
   {key: "declaration_name", label: "Aclaración · Declaración jurada"},
   {key: "declaration_dni", label: "DNI · Declaración jurada"},
   {key: "applicant_name", label: "Aclaración del postulante"},
   {key: "applicant_dni", label: "DNI del postulante"},
-];
+]);
 
-
+export function groupSignatures(data: Record<string, string>, group: SignatureGroup): string[] {
+  return [...new Set(group.slots.map(key => data[key]).filter(Boolean))];
+}
+export function resolveSignature(data: Record<string, string>, key: string): string {
+  // Historical slot-specific signatures stay intact; only fill vacant slots from a
+  // single unambiguous existing image. Never guess when multiple images disagree.
+  if (data[key]) return data[key];
+  const group = signatureGroups.find(group => group.slots.includes(key));
+  const images = group ? groupSignatures(data, group) : [];
+  return images.length === 1 ? images[0] : "";
+}
+export function setGroupSignature(data: Record<string, string>, group: SignatureGroup, image: string): Record<string, string> {
+  // A deliberate new signature replaces the group's old slot overrides.
+  const result = {...data, [group.key]: image};
+  for (const key of group.slots) if (key !== group.key && key in result) result[key] = "";
+  return result;
+}

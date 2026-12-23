@@ -8,7 +8,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-import { isEmphasizedField, psychophysicalSections, signatureSlots } from "./fields";
+import { fieldCode, finalOpinionCodes, getSubsections, psychophysicalSections, resolveSignature, signatureGroups, vehicleAdaptationSelection } from "./fields";
 
 const styles = StyleSheet.create({
   page: {
@@ -93,7 +93,7 @@ type Props = {
 function getDisplayValue(data: Props["data"], key: string): string {
   const value = data?.[key];
   if (value === null || value === undefined || value === "") return " ";
-  if (typeof value === "string") return value.trim() || " ";
+  if (typeof value === "string") return key === "vehicle_adaptation" ? vehicleAdaptationSelection(value).join(", ") : value.trim() || " ";
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   try {
     return JSON.stringify(value);
@@ -107,6 +107,7 @@ export function PsychophysicalMedicalHistoryPDF({
   patientName,
   patientDni,
 }: Props) {
+  const signatureData = Object.fromEntries(Object.entries(data || {}).filter(([, value]) => typeof value === "string")) as Record<string, string>;
   return (
     <Document title={`Ficha de examen psicofísico - ${patientName}`}>
       {psychophysicalSections.map((section, index) => (
@@ -131,13 +132,16 @@ export function PsychophysicalMedicalHistoryPDF({
             </View>
           </View>
           {index === 0 && <View style={{marginBottom: 10}}>
+            <Text style={[styles.label, {textAlign:"right"}]}>Código Prestador <Text style={{fontWeight:"bold"}}>[CODPRESTA]</Text>: {process.env.NEXT_PUBLIC_VITALIS_PROVIDER_CODE || "__________________"}</Text>
             <Text style={[styles.label, {fontWeight: "bold"}]}>Normativa de referencia</Text>
             <Text>Leyes 24.449, 26.363, 19.587 y 7.229. Decreto 196/2025. Disposiciones ANSV 54/2025, 219/2025, 300/2025 y 207/2009. Decreto 658/96. Resolución SRT 37/2010.</Text>
           </View>}
           <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{section.title}</Text>
+            {getSubsections(section).map(subsection => <View key={subsection.title || section.title}>
+              {subsection.title && <Text style={[styles.sectionTitle,{fontSize:8,backgroundColor:"#e4f1d2"}]}>{subsection.title}</Text>}
             <View style={styles.grid}>
-              {section.fields.map((field) => (
+              {subsection.fields.filter(field => field.key !== "provider_code").map((field) => (
                 <View
                   key={field.key}
                   style={[
@@ -146,26 +150,29 @@ export function PsychophysicalMedicalHistoryPDF({
                   ]}
                   wrap={false}
                 >
-                  <Text style={[styles.label, isEmphasizedField(field) ? {fontWeight: "bold"} : {}]}>{field.label}</Text>
+                  <Text style={styles.label}>{field.label}{fieldCode(field) && <Text style={{fontWeight:"bold"}}> [{fieldCode(field)}]</Text>}</Text>
+                  {field.key === "final_opinion" && <Text style={styles.label}>{finalOpinionCodes.map(({value,code}) => <Text key={code}><Text style={{fontWeight:"bold"}}>[{code}]</Text> {value}  </Text>)}</Text>}
                   <Text style={styles.value}>
                     {getDisplayValue(data, field.key)}
                   </Text>
                 </View>
               ))}
             </View>
+            </View>)}
           </View>
           {index === psychophysicalSections.length - 1 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Firmas y sellos</Text>
-              {signatureSlots.map(({key, label, emphasisLabels}) => (
-                <View key={key} style={{padding: 6, borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1"}} wrap={false}>
-                  <Text style={[styles.label, emphasisLabels?.length ? {fontWeight: "bold"} : {}]}>{label}</Text>
-                  {!!emphasisLabels?.length && <Text style={[styles.label, {fontWeight: "bold"}]}>{emphasisLabels.join(" · ")}</Text>}
-                  {typeof data?.[key] === "string" && String(data[key]).startsWith("data:image/")
-                    ? <Image src={String(data[key])} style={{width: 150, height: 55, objectFit: "contain"}} />
-                    : <Text>________________________________</Text>}
+              {signatureGroups.map(group => (
+                <View key={group.key} style={{padding: 6, borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1"}} wrap={false}>
+                  <Text style={[styles.label, {fontWeight: "bold"}]}>{group.label}</Text>
+                  {!!group.codeLabels?.length && <Text style={styles.label}>{group.codeLabels.map(({label,code}) => <Text key={code}>{label} <Text style={{fontWeight:"bold"}}>[{code}]</Text>  </Text>)}</Text>}
+                  {[...new Set(group.slots.map(key => resolveSignature(signatureData,key)).filter(Boolean))].map((image, i) => <Image key={i} src={image} style={{width: 150,height:55,objectFit:"contain"}} />)}
+                  {!group.slots.some(key => resolveSignature(signatureData,key)) && <Text>________________________________</Text>}
                 </View>
               ))}
+              <Text style={styles.label}>Aclaración del postulante: {signatureData.applicant_name || signatureData.declaration_name || ""}</Text>
+              <Text style={styles.label}>DNI del postulante: {signatureData.applicant_dni || signatureData.declaration_dni || ""}</Text>
             </View>
           )}
           <Text

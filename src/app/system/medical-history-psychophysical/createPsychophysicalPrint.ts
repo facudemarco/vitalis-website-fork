@@ -1,7 +1,7 @@
 import {PDFDocument, StandardFonts, rgb, type PDFFont} from "pdf-lib";
 
 import positions from "./print-positions.json";
-import {isEmphasizedField, psychophysicalSections, signatureSlots} from "./fields";
+import {fieldCode, psychophysicalSections, resolveSignature, signatureSlots, vehicleAdaptationSelection} from "./fields";
 
 type Position = {p: number; x?: number; y: number; w?: number; points?: number[][]};
 const locations: Record<string, Position> = positions;
@@ -61,12 +61,12 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
   const pages = doc.getPages();
-  const supplementary: [string, string, boolean?][] = [];
+  const supplementary: [string, string, string?][] = [];
   for (const field of fields) {
-    const value = data[field.key];
+    const value = field.key === "provider_code" ? (process.env.NEXT_PUBLIC_VITALIS_PROVIDER_CODE || "") : data[field.key];
     if (!value) continue;
     const pos = locations[field.key];
-    if (!pos && !dateFields[field.key]) { supplementary.push([field.label, value, isEmphasizedField(field)]); continue; }
+    if (!pos && !dateFields[field.key]) { supplementary.push([field.label, value, fieldCode(field)]); continue; }
     const page = pages[(pos?.p ?? 1) - 1];
     if (!page) continue;
     if (dateFields[field.key]) {
@@ -81,15 +81,21 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
         writeText(page, font, iso[1], x+offsets[2], y, audio ? 22 : 28);
       } else writeText(page, font, value, x+4, y, 98);
     } else if (field.key === "vehicle_adaptation" && pos?.points) {
-      const numbers = value.match(/[1-6]/g) || [];
-      for (const number of new Set(numbers)) mark(page, pos.points[Number(number)-1]);
-      writeText(page, font, numbers.length ? [...new Set(numbers)].join(",") : value, 45, 750, 525);
+      const selected = vehicleAdaptationSelection(value);
+      const numbers = selected.map(option => /^([1-6])\./.exec(option)?.[1]).filter((number): number is string => !!number);
+      for (const number of numbers) mark(page, pos.points[Number(number)-1]);
+      const printed = [...numbers, ...selected.filter(option => !/^([1-6])\./.test(option))].join(", ");
+      writeText(page, font, printed, 45, 750, 525);
+      // Preserve free-form data from older versions rather than interpreting digits inside it.
+      if (!value.startsWith("[") && !selected.includes(value) && !/^\s*[1-6](?:\s*,\s*[1-6])*\s*$/.test(value)) {
+        supplementary.push([field.label, value, fieldCode(field)]);
+      }
     } else if (field.key === "visual_correction" && pos?.points) {
       const choices = ["Lentes de contacto", "Anteojos", "Lentes y Anteojos", "No usa nada"];
       const normalized = value.trim().toLowerCase();
       const index = choices.findIndex((c, i) => c.toLowerCase() === normalized || String(i+1) === normalized);
       if (index >= 0) mark(page, pos.points[index]);
-      else supplementary.push([field.label, value, isEmphasizedField(field)]);
+      else supplementary.push([field.label, value, fieldCode(field)]);
     } else if (pos?.points && field.options) {
       const options = field.options;
       const aliases: Record<string, string> = {"Alterada": "Anormal", "Alterado": "Anormal", "Patológico": "Anormal"};
@@ -97,11 +103,7 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
       if (index < 0 && value === "Si") index = 0;
       if (index < 0 && aliases[value]) index = options.indexOf(aliases[value]);
       if (index < 0 || !pos.points[index]) {
-        if (field.key === "vehicle_adaptation") {
-          const numbers = value.match(/[1-6]/g);
-          if (numbers) writeText(page, font, numbers.join(","), 220, 623, 300);
-          else supplementary.push([field.label, value, isEmphasizedField(field)]);
-        } else supplementary.push([field.label, value, isEmphasizedField(field)]);
+        supplementary.push([field.label, value, fieldCode(field)]);
         continue;
       }
       mark(page, pos.points[index]);
@@ -109,7 +111,7 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
       const display = field.key === "birth_date" ? value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1") : value;
       const clean = safeText(display);
       if (font.widthOfTextAtSize(clean, 5) > pos.w || clean !== display.replace(/[\r\n\t]/g, " ")) {
-        supplementary.push([field.label, value, isEmphasizedField(field)]);
+        supplementary.push([field.label, value, fieldCode(field)]);
         continue;
       }
       writeText(page, font, display, pos.x, pos.y, pos.w);
@@ -125,7 +127,9 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
     if (!known.has(key) && value && legacyLabels[key]) supplementary.push([legacyLabels[key], value]);
   }
   for (const {key, label} of signatureSlots) {
-    const image = data[key], pos = signaturePositions[key];
+    const pos = signaturePositions[key];
+    const textFallback: Record<string, string> = {declaration_name:"applicant_name", applicant_name:"declaration_name", declaration_dni:"applicant_dni", applicant_dni:"declaration_dni"};
+    const image = pos ? resolveSignature(data, key) : (data[key] || data[textFallback[key]]);
     if (!image) continue;
     if (!pos) {
       const textPositions: Record<string, [number, number, number, number]> = {
@@ -147,12 +151,14 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
   if (supplementary.length) {
     let page = doc.addPage([613.276, 859.89]); let y = 55;
     writeText(page, font, "Datos complementarios", 42, y, 500); y += 24;
-    for (const [label, value, emphasized] of supplementary) {
-      if (emphasized) {
+    for (const [label, value, code] of supplementary) {
+      if (code) {
         if (y > 820) { page = doc.addPage([613.276, 859.89]); y = 45; }
-        writeText(page, boldFont, label + ":", 42, y, 525); y += 13;
+        writeText(page, font, label, 42, y, 350);
+        writeText(page, boldFont, "[" + code + "]:", 42 + font.widthOfTextAtSize(safeText(label + " "), 8), y, 200);
+        y += 13;
       }
-      const chunks = safeText(emphasized ? value : label + ": " + value).match(/.{1,105}(?:\s|$)|.{1,105}/g) || [];
+      const chunks = safeText(code ? value : label + ": " + value).match(/.{1,105}(?:\s|$)|.{1,105}/g) || [];
       for (const chunk of chunks) {
         if (y > 820) { page = doc.addPage([613.276, 859.89]); y = 45; }
         writeText(page, font, chunk, 42, y, 525); y += 13;

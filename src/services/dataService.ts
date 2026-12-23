@@ -533,6 +533,21 @@ export const dataService = {
     return response.data as PsychophysicalMedicalRecord;
   },
 
+  async patchPsychophysicalMedicalRecord(
+    recordId: string,
+    changes: Record<string, string>,
+    original_values: Record<string, string | null>,
+    status?: "draft" | "completed",
+    original_status?: "draft" | "completed",
+  ): Promise<PsychophysicalMedicalRecord> {
+    const response = await apiClient.patch(
+      `/medical-records-psychophysical/${recordId}`,
+      {changes, original_values, status, original_status},
+      {withCredentials: true},
+    );
+    return response.data as PsychophysicalMedicalRecord;
+  },
+
   async getCompanie(): Promise<UserCompany[]> {
     const response = await apiClient.get(`/companies/`, {
       withCredentials: true,
