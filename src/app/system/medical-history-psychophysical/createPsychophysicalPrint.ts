@@ -71,11 +71,22 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
       page.drawLine({start: {x: x-3, y: h-y-3}, end: {x: x+3, y: h-y+3}, thickness: 1, color: rgb(0,0,0)});
       page.drawLine({start: {x: x-3, y: h-y+3}, end: {x: x+3, y: h-y-3}, thickness: 1, color: rgb(0,0,0)});
     } else if (pos.x !== undefined && pos.w) {
-      if (value.length > 100 && pos.w < 300) { supplementary.push([field.label, value]); continue; }
       const clean = safeText(value);
-      if (font.widthOfTextAtSize(clean, 8) > pos.w * 2) supplementary.push([field.label, value]);
+      if (font.widthOfTextAtSize(clean, 5) > pos.w || clean !== value.replace(/[\r\n\t]/g, " ")) {
+        supplementary.push([field.label, value]);
+        continue;
+      }
       writeText(page, font, value, pos.x, pos.y, pos.w);
     }
+  }
+  // Preserve values from earlier versions of the form when a field was replaced.
+  const known = new Set([...fields.map(field => field.key), ...signatureSlots.map(slot => slot.key)]);
+  const legacyLabels: Record<string, string> = {
+    ocular_tension_od: "Tensión ocular OD", ocular_tension_oi: "Tensión ocular OI",
+    fundus_od: "Fondo de ojo OD", fundus_oi: "Fondo de ojo OI",
+  };
+  for (const [key, value] of Object.entries(data)) {
+    if (!known.has(key) && value && legacyLabels[key]) supplementary.push([legacyLabels[key], value]);
   }
   for (const {key, label} of signatureSlots) {
     const image = data[key], pos = signaturePositions[key];
