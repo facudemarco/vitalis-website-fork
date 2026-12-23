@@ -10,7 +10,10 @@ export default function SoporteCard({ticket}: {ticket: Ticket}) {
           <p>Asunto: </p>
           <b>{ticket.subject}</b>
         </div>
-        <small className="text-xs text-gray-500">{ticket.created_at?.split(" ")[0]}</small>
+        <small className="text-xs text-gray-500">
+          Enviado por: {ticket.user_role === "company" ? ticket.company_name?.trim() || "Empresa" : "Paciente"}
+          {ticket.created_at && ` · ${ticket.created_at.split(" ")[0]}`}
+        </small>
       </div>
       <Link
         className="text-lg font-bold text-blue-600 underline hover:text-blue-800"
@@ -21,3 +24,4 @@ export default function SoporteCard({ticket}: {ticket: Ticket}) {
     </div>
   );
 }
+

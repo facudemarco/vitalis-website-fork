@@ -20,11 +20,25 @@ import {
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
 
-import { psychophysicalSections, signatureSlots } from "../fields";
+import { isEmphasizedField, psychophysicalSections, signatureSlots, type Field } from "../fields";
 import CanvasFirm from "@/app/system/medical-history/components/CanvasFirm";
 
 type Props = { params: Promise<{ id: string }> };
 const allowedRoles = ["admin", "secretary", "professional"];
+
+const patientFieldKeys = [
+  "provider_code", "review_date", "first_names", "last_name", "dni",
+  "sex", "birth_date", "company", "phone",
+];
+const patientFields = patientFieldKeys.map(key =>
+  psychophysicalSections[0].fields.find(field => field.key === key)!,
+);
+
+function FieldLabel({field}: {field: Field}) {
+  return isEmphasizedField(field)
+    ? <strong className="font-bold">{field.label}</strong>
+    : <>{field.label}</>;
+}
 
 export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
   const patientId = use(params).id;
@@ -240,6 +254,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
         error={error}
         saved={saved}
         saving={saving}
+        showLegalNotice={false}
         onSave={() => save("draft")}
       />
 
@@ -261,27 +276,26 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
               Datos del paciente
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {[
-                ["first_names", "Nombre"],
-                ["last_name", "Apellido"],
-                ["dni", "DNI"],
-                ["birth_date", "Fecha de nacimiento"],
-                ["company", "Empresa"],
-                ["phone", "Teléfono"],
-              ].map(([key, label]) => (
-                <label key={key} className="text-sm font-medium text-gray-900">
-                  {label}
-                  <input
-                    className="mt-1 w-full border border-gray-500 p-2 font-normal"
-                    type={key === "birth_date" ? "date" : "text"}
-                    value={data[key] || ""}
-                    onChange={(event) =>
-                      setData((current) => ({
-                        ...current,
-                        [key]: event.target.value,
-                      }))
-                    }
-                  />
+              {patientFields.map(field => (
+                <label key={field.key} className="text-sm font-medium text-gray-900">
+                  <FieldLabel field={field} />
+                  {field.options ? (
+                    <select
+                      className="mt-1 w-full border border-gray-500 bg-white p-2 font-normal"
+                      value={data[field.key] || ""}
+                      onChange={event => setData(current => ({...current, [field.key]: event.target.value}))}
+                    >
+                      <option value="">Seleccionar</option>
+                      {field.options.map(option => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  ) : (
+                    <input
+                      className="mt-1 w-full border border-gray-500 p-2 font-normal"
+                      type={field.key.endsWith("_date") ? "date" : "text"}
+                      value={data[field.key] || ""}
+                      onChange={event => setData(current => ({...current, [field.key]: event.target.value}))}
+                    />
+                  )}
                 </label>
               ))}
             </div>
@@ -297,14 +311,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                     {section.fields
                       .filter(
                         (field) =>
-                          ![
-                            "first_names",
-                            "last_name",
-                            "dni",
-                            "birth_date",
-                            "company",
-                            "phone",
-                          ].includes(field.key),
+                          !patientFieldKeys.includes(field.key),
                       )
                       .map((field) => (
                         <label
@@ -312,7 +319,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                           className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
                         >
                           <span className="mb-1 block text-lg font-normal text-gray-900">
-                            {field.label} 
+                            <FieldLabel field={field} />
                           </span>
                           {field.options ? (
                             <select
@@ -377,11 +384,11 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                         className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
                       >
                         <span className="mb-1 block text-lg font-normal text-gray-900">
-                          {field.label}
+                          <FieldLabel field={field} />
                         </span>
                         {field.options ? (
                           <select
-                            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                            className={`w-full rounded-md border border-slate-300 bg-white px-3 py-2 ${field.key === "final_opinion" ? "font-bold" : ""}`}
                             value={data[field.key] || ""}
                             onChange={(event) =>
                               setData((current) => ({
@@ -431,9 +438,16 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           <section className="mt-6 overflow-hidden rounded-lg border border-slate-300">
             <h2 className="border-b border-gray-300 px-5 py-3 text-xl font-bold">Firmas y sellos</h2>
             <div className="grid gap-4 p-4 md:grid-cols-2">
-              {signatureSlots.map(({key, label}) => (
+              {signatureSlots.map(({key, label, emphasisLabels}) => (
                 <div key={key} className="rounded-lg border border-slate-300 p-3">
-                  <h3 className="mb-3 font-semibold">{label} </h3>
+                  <h3 className={`mb-2 ${emphasisLabels?.length ? "font-bold" : "font-semibold"}`}>{label}</h3>
+                  {!!emphasisLabels?.length && (
+                    <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
+                      {emphasisLabels.map(emphasisLabel => (
+                        <strong key={emphasisLabel} className="font-bold">{emphasisLabel}</strong>
+                      ))}
+                    </div>
+                  )}
                   {["declaration_name", "declaration_dni", "applicant_name", "applicant_dni"].includes(key) ? (
                     <input
                       aria-label={label}
@@ -561,3 +575,4 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
     </main>
   );
 }
+

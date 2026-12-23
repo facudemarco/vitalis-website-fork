@@ -3,7 +3,6 @@ export type Field = {
   label: string;
   options?: string[];
   multiline?: boolean;
-  code?: string;
 };
 export type Section = { title: string; fields: Field[] };
 const yesNo = ["Sí", "No"];
@@ -721,22 +720,49 @@ export const psychophysicalSections: Section[] = [
   },
 ];
 
-// Códigos de la plantilla de Vitalis. Los demás campos se identifican por su clave.
-export const templateCodes: Record<string, string> = {
-  provider_code: "CODPRESTA", review_date: "Fechrevori", last_name: "Apellido",
-  first_names: "Nombre", dni: "Doc", sex: "Sexo", vehicle_adaptation: "Adavehi",
-  cardiology_diagnosis: "FCDIAGCARD", final_clinical_diagnosis: "FCDIAGCLIN",
-  final_cardiology_diagnosis: "FCDIAGCARD", final_systemic_diagnosis: "FCDIAGESIS",
-  final_fundus_pathology: "OPATFONDO", final_visual_field_pathology: "OCAMPVIPAT",
-  final_ophthalmology: "ODIAGOFTAL", final_hearing_aids: "AUDICI",
-  final_audiology: "ADIAGAUDIT", final_neurology: "NDIAGNEURO",
-  final_psychology: "PPSICOPATO", medical_opinion_date: "FECHREVMED",
-  final_opinion: "ESTADOMED", final_status_description: "DESESTADO",
-  vision_correction_final: "VISION", validity_days: "DIASVIG",
+// Los marcadores de la plantilla de referencia indican qué etiquetas resaltar.
+const emphasizedFieldKeys = new Set<string>([
+  "provider_code",
+  "review_date",
+  "last_name",
+  "first_names",
+  "dni",
+  "sex",
+  "vehicle_adaptation",
+  "cardiology_diagnosis",
+  "final_clinical_diagnosis",
+  "final_clinical_diagnosis_detail",
+  "final_cardiology_diagnosis_detail",
+  "final_systemic_diagnosis_detail",
+  "final_cardiology_diagnosis",
+  "final_systemic_diagnosis",
+  "final_fundus_pathology",
+  "final_visual_field_pathology",
+  "final_ophthalmology",
+  "final_ophthalmology_detail",
+  "final_hearing_aids",
+  "final_audiology",
+  "final_audiology_detail",
+  "final_neurology",
+  "final_neurology_detail",
+  "final_psychology",
+  "final_psychology_detail",
+  "medical_opinion_date",
+  "final_opinion",
+  "final_status_description",
+  "vision_correction_final",
+  "validity_days",
+]);
+
+export const isEmphasizedField = (field: Field): boolean => emphasizedFieldKeys.has(field.key);
+
+export type SignatureSlot = {
+  key: string;
+  label: string;
+  emphasisLabels?: string[];
 };
 
-export const fieldCode = (field: Field) => templateCodes[field.key] ?? field.key;
-export const signatureSlots = [
+export const signatureSlots: SignatureSlot[] = [
   {key: "clinical_signature", label: "Firma y sello del profesional clínico"},
   {key: "ecg_signature", label: "Firma y sello de ECG"},
   {key: "radiology_signature", label: "Firma y sello de radiología"},
@@ -744,13 +770,13 @@ export const signatureSlots = [
   {key: "ophthalmology_signature", label: "Firma y sello de oftalmología"},
   {key: "audiology_signature", label: "Firma y sello de audiología"},
   {key: "psychologist_signature", label: "Firma y sello de psicología / psiquiatría"},
-  {key: "final_clinical_signature", label: "Firma y sello del profesional clínico"},
-  {key: "final_ophthalmology_signature", label: "Firma y sello del oftalmólogo"},
-  {key: "final_audiology_signature", label: "Firma y sello del audiólogo"},
-  {key: "final_neurology_signature", label: "Firma y sello del neurólogo"},
-  {key: "final_psychology_signature", label: "Firma y sello del psicólogo / psiquiatra"},
-  {key: "director_signature", label: "Firma y sello del director médico"},
-  {key: "laboral_signature", label: "Firma y sello del médico laboral"},
+  {key: "final_clinical_signature", label: "Firma y sello del profesional clínico", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
+  {key: "final_ophthalmology_signature", label: "Firma y sello del oftalmólogo", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
+  {key: "final_audiology_signature", label: "Firma y sello del audiólogo", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
+  {key: "final_neurology_signature", label: "Firma y sello del neurólogo", emphasisLabels: ["Firma profesional", "Sello y matrícula"]},
+  {key: "final_psychology_signature", label: "Firma y sello del psicólogo / psiquiatra", emphasisLabels: ["Psicólogo", "Psiquiatra", "Sello y matrícula (psicólogo)", "Sello y matrícula (psiquiatra)"]},
+  {key: "director_signature", label: "Firma y sello del director médico", emphasisLabels: ["Firma director médico", "Sello y matrícula"]},
+  {key: "laboral_signature", label: "Firma y sello del médico laboral", emphasisLabels: ["Firma médico laboral", "Sello y matrícula"]},
   {key: "patient_signature", label: "Firma del postulante"},
   {key: "clinical_patient_signature", label: "Firma del postulante · Evaluación clínica"},
   {key: "complementary_director_signature", label: "Firma y sello del director · Estudios complementarios"},
@@ -765,4 +791,5 @@ export const signatureSlots = [
   {key: "applicant_name", label: "Aclaración del postulante"},
   {key: "applicant_dni", label: "DNI del postulante"},
 ];
+
 

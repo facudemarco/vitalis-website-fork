@@ -1,7 +1,7 @@
 import {PDFDocument, StandardFonts, rgb, type PDFFont} from "pdf-lib";
 
 import positions from "./print-positions.json";
-import {psychophysicalSections, signatureSlots} from "./fields";
+import {isEmphasizedField, psychophysicalSections, signatureSlots} from "./fields";
 
 type Position = {p: number; x?: number; y: number; w?: number; points?: number[][]};
 const locations: Record<string, Position> = positions;
@@ -59,13 +59,14 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
   if (!response.ok) throw new Error("No se pudo cargar la plantilla de impresión.");
   const doc = await PDFDocument.load(await response.arrayBuffer());
   const font = await doc.embedFont(StandardFonts.Helvetica);
+  const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
   const pages = doc.getPages();
-  const supplementary: [string, string][] = [];
+  const supplementary: [string, string, boolean?][] = [];
   for (const field of fields) {
     const value = data[field.key];
     if (!value) continue;
     const pos = locations[field.key];
-    if (!pos && !dateFields[field.key]) { supplementary.push([field.label, value]); continue; }
+    if (!pos && !dateFields[field.key]) { supplementary.push([field.label, value, isEmphasizedField(field)]); continue; }
     const page = pages[(pos?.p ?? 1) - 1];
     if (!page) continue;
     if (dateFields[field.key]) {
@@ -88,7 +89,7 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
       const normalized = value.trim().toLowerCase();
       const index = choices.findIndex((c, i) => c.toLowerCase() === normalized || String(i+1) === normalized);
       if (index >= 0) mark(page, pos.points[index]);
-      else supplementary.push([field.label, value]);
+      else supplementary.push([field.label, value, isEmphasizedField(field)]);
     } else if (pos?.points && field.options) {
       const options = field.options;
       const aliases: Record<string, string> = {"Alterada": "Anormal", "Alterado": "Anormal", "Patológico": "Anormal"};
@@ -99,8 +100,8 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
         if (field.key === "vehicle_adaptation") {
           const numbers = value.match(/[1-6]/g);
           if (numbers) writeText(page, font, numbers.join(","), 220, 623, 300);
-          else supplementary.push([field.label, value]);
-        } else supplementary.push([field.label, value]);
+          else supplementary.push([field.label, value, isEmphasizedField(field)]);
+        } else supplementary.push([field.label, value, isEmphasizedField(field)]);
         continue;
       }
       mark(page, pos.points[index]);
@@ -108,7 +109,7 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
       const display = field.key === "birth_date" ? value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1") : value;
       const clean = safeText(display);
       if (font.widthOfTextAtSize(clean, 5) > pos.w || clean !== display.replace(/[\r\n\t]/g, " ")) {
-        supplementary.push([field.label, value]);
+        supplementary.push([field.label, value, isEmphasizedField(field)]);
         continue;
       }
       writeText(page, font, display, pos.x, pos.y, pos.w);
@@ -146,8 +147,12 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
   if (supplementary.length) {
     let page = doc.addPage([613.276, 859.89]); let y = 55;
     writeText(page, font, "Datos complementarios", 42, y, 500); y += 24;
-    for (const [label, value] of supplementary) {
-      const chunks = safeText(label + ": " + value).match(/.{1,105}(?:\s|$)|.{1,105}/g) || [];
+    for (const [label, value, emphasized] of supplementary) {
+      if (emphasized) {
+        if (y > 820) { page = doc.addPage([613.276, 859.89]); y = 45; }
+        writeText(page, boldFont, label + ":", 42, y, 525); y += 13;
+      }
+      const chunks = safeText(emphasized ? value : label + ": " + value).match(/.{1,105}(?:\s|$)|.{1,105}/g) || [];
       for (const chunk of chunks) {
         if (y > 820) { page = doc.addPage([613.276, 859.89]); y = 45; }
         writeText(page, font, chunk, 42, y, 525); y += 13;
@@ -158,4 +163,5 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
   const bytes = await doc.save();
   return new Blob([new Uint8Array(bytes)], {type: "application/pdf"});
 }
+
 

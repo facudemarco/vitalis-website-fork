@@ -21,6 +21,7 @@ import {useAuth} from "@/contexts/AuthContext";
 import {dataService} from "@/services/dataService";
 
 import FullPanelSkeleton from "./FullPanelSkeleton";
+import NotificationBell from "./NotificationBell";
 
 interface NavItem {
   label: string;
@@ -157,7 +158,7 @@ export default function Panel({children, pageTitle, pageIcon, wide = false}: Das
         </div>
 
         {/* Card principal */}
-        <section className="flex w-full flex-col overflow-hidden rounded-none bg-white shadow-sm md:mt-6 md:flex-row md:rounded-3xl">
+        <section className={`flex w-full flex-col rounded-none bg-white shadow-sm md:mt-6 md:flex-row md:rounded-3xl ${user.role === "secretary" ? "overflow-visible" : "overflow-hidden"}`}>
           {/* Sidebar / Top Navigation */}
           <aside className="flex w-full flex-col bg-[#64BDEB] md:w-64 md:rounded-l-3xl md:py-8">
             {/* Navegación horizontal en móvil */}
@@ -215,11 +216,12 @@ export default function Panel({children, pageTitle, pageIcon, wide = false}: Das
                 </h1>
               </div>
 
-              <div className="flex items-center justify-center gap-2 text-xs text-black md:text-sm">
+              <div className="relative flex w-full items-center justify-center gap-2 text-xs text-black md:w-auto md:text-sm">
                 <span className="truncate">{userLabel}</span>
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[15px]">
                   <UserSVG />
                 </span>
+                {user.role === "secretary" && <NotificationBell key={user.id} />}
               </div>
             </header>
             {/* Slot de contenido */}
@@ -230,3 +232,4 @@ export default function Panel({children, pageTitle, pageIcon, wide = false}: Das
     </main>
   );
 }
+

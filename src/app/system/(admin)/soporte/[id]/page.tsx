@@ -97,7 +97,7 @@ export default function SolicitudPage() {
             <b>Cuerpo: </b> {ticket.body}
           </p>
           <p className="mt-1 text-xs text-gray-500">
-            Enviado por: {ticket.user_role === "company" ? "Empresa" : "Paciente"} (
+            Enviado por: {ticket.user_role === "company" ? ticket.company_name?.trim() || "Empresa" : "Paciente"} (
             {ticket.created_at?.split(" ")[0]})
           </p>
         </div>
@@ -132,3 +132,4 @@ export default function SolicitudPage() {
     </Panel>
   );
 }
+

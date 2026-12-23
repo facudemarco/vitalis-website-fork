@@ -769,6 +769,20 @@ export interface MedicalRecord {
   firma_medico_laboral?: string | null;
 }
 
+export interface EmployeeNotification {
+  id: string;
+  patient_id: string;
+  employee_name: string;
+  company_name: string | null;
+  created_at: string;
+  read: boolean;
+}
+
+export interface NotificationInbox {
+  unread_count: number;
+  notifications: EmployeeNotification[];
+}
+
 export interface Ticket {
   id: string;
   subject: string;
@@ -776,8 +790,10 @@ export interface Ticket {
   status: "pending" | "answered";
   user_id: string;
   user_role: string;
+  company_name?: string | null;
   response?: string;
   created_at?: string;
   updated_at?: string;
 }
+
 
