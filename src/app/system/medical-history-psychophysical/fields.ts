@@ -3,6 +3,7 @@ export type Field = {
   label: string;
   options?: string[];
   multiline?: boolean;
+  code?: string;
 };
 export type Section = { title: string; fields: Field[] };
 const yesNo = ["Sí", "No"];
@@ -82,6 +83,7 @@ export const psychophysicalSections: Section[] = [
       text("blood_pressure_max", "Presión arterial máxima"),
       text("blood_pressure_min", "Presión arterial mínima"),
       text("pulse", "Pulso"),
+      text("peripheral_pulse", "Pulso periférico"),
       text("oximetry", "Oximetría (%)"),
       text("weight", "Peso (kg)"),
       text("height", "Talla (cm)"),
@@ -147,6 +149,8 @@ export const psychophysicalSections: Section[] = [
       choice("stop_bang_bmi", "¿IMC mayor a 35?"),
       choice("stop_bang_age", "¿Tiene más de 50 años?"),
       choice("stop_bang_neck", "¿Tiene circunferencia de cuello grande?"),
+      choice("stop_bang_neck_male", "Cuello en hombres: 43 cm o más"),
+      choice("stop_bang_neck_female", "Cuello en mujeres: 41 cm o más"),
       choice("stop_bang_gender", "¿Sexo masculino?"),
       choice(
         "sleep_risk",
@@ -203,11 +207,16 @@ export const psychophysicalSections: Section[] = [
       ),
       text("substance_test_date", "Fecha del test de sustancias"),
       text("laboratory_observations", "Observaciones de laboratorio", true),
-      choice("thc", "THC - Marihuana"),
-      choice("cocaine", "COC - Cocaína"),
-      choice("benzodiazepines", "BZP - Benzodiacepinas"),
-      choice("amphetamines", "A - Anfetaminas"),
-      choice("barbiturates", "B - Barbitúricos"),
+      text("other_xray_date", "Fecha de otras radiografías"),
+      text("chest_xray_observations", "Observaciones radiológicas", true),
+      text("eeg_observations", "Observaciones EEG", true),
+      text("laboratory_report", "Informe de laboratorio", true),
+      text("substance_test_report", "Informe del test de sustancias", true),
+      choice("thc", "THC - Marihuana", options("Sí", "No", "Retest")),
+      choice("cocaine", "COC - Cocaína", options("Sí", "No", "Retest")),
+      choice("benzodiazepines", "BZP - Benzodiacepinas", options("Sí", "No", "Retest")),
+      choice("amphetamines", "A - Anfetaminas", options("Sí", "No", "Retest")),
+      choice("barbiturates", "B - Barbitúricos", options("Sí", "No", "Retest")),
       choice(
         "polysomnography",
         "Polisomnografía",
@@ -279,41 +288,13 @@ export const psychophysicalSections: Section[] = [
         options("Normal", "Patológico"),
       ),
       text("visual_field_pathology", "Patología de campo visual", true),
-      choice(
-        "biomicroscopy_conjunctiva",
-        "BMC - Conjuntivas",
-        options("Normal", "Patológico", "No realizada"),
-      ),
-      choice(
-        "biomicroscopy_cornea",
-        "BMC - Córneas",
-        options("Normal", "Patológico", "No realizada"),
-      ),
-      choice(
-        "biomicroscopy_lens",
-        "BMC - Cristalino",
-        options("Normal", "Patológico", "No realizada"),
-      ),
-      choice(
-        "ocular_tension_od",
-        "Tensión ocular OD",
-        options("Normal", "Patológico", "No realizado"),
-      ),
-      choice(
-        "ocular_tension_oi",
-        "Tensión ocular OI",
-        options("Normal", "Patológico", "No realizado"),
-      ),
-      choice(
-        "fundus_od",
-        "Fondo de ojo OD",
-        options("Normal", "Patológico", "No realizado"),
-      ),
-      choice(
-        "fundus_oi",
-        "Fondo de ojo OI",
-        options("Normal", "Patológico", "No realizado"),
-      ),
+      choice("biomicroscopy_result", "Biomicroscopia", options("Normal", "Patológico", "No realizado")),
+      text("biomicroscopy_anterior", "Biomicroscopia - Cámara anterior"),
+      choice("ocular_tension", "Tensión ocular", options("Normal", "Patológico", "No realizado")),
+      choice("fundus", "Fondo de ojo", options("Normal", "Alterado", "No realizado")),
+      text("biomicroscopy_conjunctiva", "Conjuntivas"),
+      text("biomicroscopy_cornea", "Córneas"),
+      text("biomicroscopy_lens", "Cristalino"),
       choice("pupil_dilation", "Dilatación"),
       choice(
         "ishi_hara",
@@ -369,6 +350,12 @@ export const psychophysicalSections: Section[] = [
         options("Normal", "Anormal"),
       ),
       text("logo_audiometry_date", "Fecha de logoaudiometría"),
+      choice("hearing_loss_left", "Hipoacusia OI"),
+      choice("hearing_loss_right", "Hipoacusia OD"),
+      choice("hearing_loss_type_left", "Tipo de hipoacusia OI", options("Conductiva", "Perceptiva", "Mixta")),
+      choice("hearing_loss_type_right", "Tipo de hipoacusia OD", options("Conductiva", "Perceptiva", "Mixta")),
+      choice("hearing_loss_laterality", "Lateralidad", options("Unilateral", "Bilateral")),
+      choice("hearing_loss_degree", "Grado", options("Leve", "Moderada", "Severa", "Profunda")),
       text("hearing_diagnosis", "Diagnóstico auditivo / observaciones", true),
       choice(
         "hearing_result",
@@ -424,6 +411,10 @@ export const psychophysicalSections: Section[] = [
       choice("psych_drugs", "Drogas"),
       choice("psych_coca_leaves", "Hojas de coca"),
       text("psych_habits_quantity", "Cantidad / frecuencia de hábitos", true),
+      text("psych_alcohol_quantity", "Cantidad de alcohol"),
+      text("psych_smoking_quantity", "Cantidad de tabaco"),
+      text("psych_drugs_quantity", "Cantidad de drogas"),
+      text("psych_coca_quantity", "Cantidad de hojas de coca"),
       text("free_time", "Tiempo libre / actividades", true),
       text("employment_history", "Empleos: estabilidad y cambios", true),
       text("driving_seniority", "Antigüedad en la conducción"),
@@ -473,6 +464,13 @@ export const psychophysicalSections: Section[] = [
         true,
       ),
       text("raven_test", "Test de Raven: puntaje directo, PC y rango", true),
+      text("toulouse_attention", "Toulouse: ST atención"),
+      text("toulouse_concentration", "Toulouse: ST concentración"),
+      text("toulouse_correct", "Toulouse: aciertos"),
+      text("toulouse_errors", "Toulouse: errores"),
+      text("raven_score", "Raven: puntaje directo"),
+      text("raven_pc", "Raven: PC"),
+      text("raven_range", "Raven: rango"),
       text("bender_test", "Test de Bender: indicadores"),
       text("desiderative_questionnaire", "Cuestionario desiderativo", true),
       text(
@@ -528,16 +526,19 @@ export const psychophysicalSections: Section[] = [
       choice("final_esr", "Eritrosedimentación", options("Normal", "Anormal")),
       choice("final_glucose", "Glucemia", options("Normal", "Anormal")),
       choice("final_uremia", "Uremia", options("Normal", "Anormal")),
+      text("final_clinical_diagnosis_detail", "Detalle diagnóstico clínico", true),
       choice(
         "final_clinical_diagnosis",
         "Diagnóstico clínico",
         options("Apto", "No apto"),
       ),
+      text("final_cardiology_diagnosis_detail", "Detalle diagnóstico cardiológico", true),
       choice(
         "final_cardiology_diagnosis",
         "Diagnóstico cardiológico",
         options("Apto", "No apto"),
       ),
+      text("final_systemic_diagnosis_detail", "Detalle de enfermedades sistémicas", true),
       choice(
         "final_systemic_diagnosis",
         "Diagnóstico de enfermedades sistémicas",
@@ -567,6 +568,7 @@ export const psychophysicalSections: Section[] = [
         options("Normal", "Alterado"),
       ),
       text("final_visual_field_pathology", "Patología de campo visual", true),
+      text("final_ophthalmology_detail", "Detalle diagnóstico oftalmológico", true),
       choice(
         "final_ophthalmology",
         "Diagnóstico oftalmológico",
@@ -587,6 +589,7 @@ export const psychophysicalSections: Section[] = [
         "Uso de audífonos",
         options("No informa / no usa", "Usa audífonos"),
       ),
+      text("final_audiology_detail", "Detalle diagnóstico auditivo", true),
       choice(
         "final_audiology",
         "Diagnóstico auditivo",
@@ -600,6 +603,7 @@ export const psychophysicalSections: Section[] = [
       ),
       choice("final_motricity", "Motricidad", options("Normal", "Alterada")),
       choice("final_eeg", "EEG", options("Normal", "Alterado")),
+      text("final_neurology_detail", "Detalle diagnóstico neurológico", true),
       choice(
         "final_neurology",
         "Diagnóstico neurológico",
@@ -614,6 +618,14 @@ export const psychophysicalSections: Section[] = [
       text("final_psychomotor", "Coordinación visomotora"),
       text("final_psych_intelligence", "Inteligencia PC y rango"),
       text("final_other_tests", "Otros tests"),
+      text("final_st_attention", "ST atención"),
+      text("final_st_concentration", "ST concentración"),
+      text("final_correct", "Aciertos"),
+      text("final_errors", "Errores"),
+      text("final_omissions", "Omisiones"),
+      text("final_intelligence_pc", "Inteligencia PC"),
+      text("final_intelligence_range", "Inteligencia: rango"),
+      text("final_psychology_detail", "Detalle diagnóstico psicológico", true),
       choice(
         "final_psychology",
         "Diagnóstico psicológico",
@@ -708,3 +720,49 @@ export const psychophysicalSections: Section[] = [
     ],
   },
 ];
+
+// Códigos de la plantilla de Vitalis. Los demás campos se identifican por su clave.
+export const templateCodes: Record<string, string> = {
+  provider_code: "CODPRESTA", review_date: "Fechrevori", last_name: "Apellido",
+  first_names: "Nombre", dni: "Doc", sex: "Sexo", vehicle_adaptation: "Adavehi",
+  cardiology_diagnosis: "FCDIAGCARD", final_clinical_diagnosis: "FCDIAGCLIN",
+  final_cardiology_diagnosis: "FCDIAGCARD", final_systemic_diagnosis: "FCDIAGESIS",
+  final_fundus_pathology: "OPATFONDO", final_visual_field_pathology: "OCAMPVIPAT",
+  final_ophthalmology: "ODIAGOFTAL", final_hearing_aids: "AUDICI",
+  final_audiology: "ADIAGAUDIT", final_neurology: "NDIAGNEURO",
+  final_psychology: "PPSICOPATO", medical_opinion_date: "FECHREVMED",
+  final_opinion: "ESTADOMED", final_status_description: "DESESTADO",
+  vision_correction_final: "VISION", validity_days: "DIASVIG",
+};
+
+export const fieldCode = (field: Field) => templateCodes[field.key] ?? field.key;
+export const signatureSlots = [
+  {key: "clinical_signature", label: "Firma y sello del profesional clínico"},
+  {key: "ecg_signature", label: "Firma y sello de ECG"},
+  {key: "radiology_signature", label: "Firma y sello de radiología"},
+  {key: "eeg_signature", label: "Firma y sello de EEG"},
+  {key: "ophthalmology_signature", label: "Firma y sello de oftalmología"},
+  {key: "audiology_signature", label: "Firma y sello de audiología"},
+  {key: "psychologist_signature", label: "Firma y sello de psicología / psiquiatría"},
+  {key: "final_clinical_signature", label: "Firma y sello del profesional clínico"},
+  {key: "final_ophthalmology_signature", label: "Firma y sello del oftalmólogo"},
+  {key: "final_audiology_signature", label: "Firma y sello del audiólogo"},
+  {key: "final_neurology_signature", label: "Firma y sello del neurólogo"},
+  {key: "final_psychology_signature", label: "Firma y sello del psicólogo / psiquiatra"},
+  {key: "director_signature", label: "Firma y sello del director médico"},
+  {key: "laboral_signature", label: "Firma y sello del médico laboral"},
+  {key: "patient_signature", label: "Firma del postulante"},
+  {key: "clinical_patient_signature", label: "Firma del postulante · Evaluación clínica"},
+  {key: "complementary_director_signature", label: "Firma y sello del director · Estudios complementarios"},
+  {key: "director_patient_signature", label: "Firma del postulante · Dictamen"},
+  {key: "ophthalmology_patient_signature", label: "Firma del postulante · Oftalmología"},
+  {key: "audiology_patient_signature", label: "Firma del solicitante · Fonoaudiología"},
+  {key: "psychology_patient_signature", label: "Firma del postulante · Entrevista psicológica"},
+  {key: "psychology_interview_signature", label: "Firma y sello del profesional · Entrevista psicológica"},
+  {key: "declaration_signature", label: "Firma del solicitante · Declaración jurada"},
+  {key: "declaration_name", label: "Aclaración · Declaración jurada"},
+  {key: "declaration_dni", label: "DNI · Declaración jurada"},
+  {key: "applicant_name", label: "Aclaración del postulante"},
+  {key: "applicant_dni", label: "DNI del postulante"},
+];
+
