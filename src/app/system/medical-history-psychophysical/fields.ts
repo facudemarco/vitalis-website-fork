@@ -721,22 +721,43 @@ export const psychophysicalSections: Section[] = [
   },
 ];
 
-// Códigos de la plantilla de Vitalis. Los demás campos se identifican por su clave.
+// Códigos impresos en la plantilla oficial de Vitalis. No mostrar claves internas como códigos.
 export const templateCodes: Record<string, string> = {
   provider_code: "CODPRESTA", review_date: "Fechrevori", last_name: "Apellido",
   first_names: "Nombre", dni: "Doc", sex: "Sexo", vehicle_adaptation: "Adavehi",
   cardiology_diagnosis: "FCDIAGCARD", final_clinical_diagnosis: "FCDIAGCLIN",
+  final_clinical_diagnosis_detail: "FCDIAGCLIN", final_cardiology_diagnosis_detail: "FCDIAGCARD",
+  final_systemic_diagnosis_detail: "FCDIAGESIS",
   final_cardiology_diagnosis: "FCDIAGCARD", final_systemic_diagnosis: "FCDIAGESIS",
   final_fundus_pathology: "OPATFONDO", final_visual_field_pathology: "OCAMPVIPAT",
-  final_ophthalmology: "ODIAGOFTAL", final_hearing_aids: "AUDICI",
-  final_audiology: "ADIAGAUDIT", final_neurology: "NDIAGNEURO",
-  final_psychology: "PPSICOPATO", medical_opinion_date: "FECHREVMED",
+  final_ophthalmology: "ODIAGOFTAL", final_ophthalmology_detail: "ODIAGOFTAL", final_hearing_aids: "AUDICI",
+  final_audiology: "ADIAGAUDIT", final_audiology_detail: "ADIAGAUDIT",
+  final_neurology: "NDIAGNEURO", final_neurology_detail: "NDIAGNEURO",
+  final_psychology: "PPSICOPATO", final_psychology_detail: "PPSICOPATO", medical_opinion_date: "FECHREVMED",
   final_opinion: "ESTADOMED", final_status_description: "DESESTADO",
   vision_correction_final: "VISION", validity_days: "DIASVIG",
 };
 
-export const fieldCode = (field: Field) => templateCodes[field.key] ?? field.key;
-export const signatureSlots = [
+export const fieldCode = (field: Field): string | undefined => field.code ?? templateCodes[field.key];
+export const fieldLabelWithCode = (field: Field): string => {
+  const code = fieldCode(field);
+  return code ? `${field.label} [${code}]` : field.label;
+};
+
+// Display the official resolution abbreviations without changing stored option values.
+export const finalOpinionCodes = [
+  {value: "Apto", code: "A"},
+  {value: "No apto", code: "N"},
+  {value: "Retenido", code: "R"},
+] as const;
+
+export type SignatureSlot = {
+  key: string;
+  label: string;
+  codeLabels?: {label: string; code: string}[];
+};
+
+export const signatureSlots: SignatureSlot[] = [
   {key: "clinical_signature", label: "Firma y sello del profesional clínico"},
   {key: "ecg_signature", label: "Firma y sello de ECG"},
   {key: "radiology_signature", label: "Firma y sello de radiología"},
@@ -744,13 +765,13 @@ export const signatureSlots = [
   {key: "ophthalmology_signature", label: "Firma y sello de oftalmología"},
   {key: "audiology_signature", label: "Firma y sello de audiología"},
   {key: "psychologist_signature", label: "Firma y sello de psicología / psiquiatría"},
-  {key: "final_clinical_signature", label: "Firma y sello del profesional clínico"},
-  {key: "final_ophthalmology_signature", label: "Firma y sello del oftalmólogo"},
-  {key: "final_audiology_signature", label: "Firma y sello del audiólogo"},
-  {key: "final_neurology_signature", label: "Firma y sello del neurólogo"},
-  {key: "final_psychology_signature", label: "Firma y sello del psicólogo / psiquiatra"},
-  {key: "director_signature", label: "Firma y sello del director médico"},
-  {key: "laboral_signature", label: "Firma y sello del médico laboral"},
+  {key: "final_clinical_signature", label: "Firma y sello del profesional clínico", codeLabels: [{label: "Firma profesional", code: "FCPROFE"}, {label: "Sello y matrícula", code: "FCMEDICO"}]},
+  {key: "final_ophthalmology_signature", label: "Firma y sello del oftalmólogo", codeLabels: [{label: "Firma profesional", code: "OPROFE"}, {label: "Sello y matrícula", code: "OMEDICO"}]},
+  {key: "final_audiology_signature", label: "Firma y sello del audiólogo", codeLabels: [{label: "Firma profesional", code: "APROFE"}, {label: "Sello y matrícula", code: "AMEDICO"}]},
+  {key: "final_neurology_signature", label: "Firma y sello del neurólogo", codeLabels: [{label: "Firma profesional", code: "NPROFE"}, {label: "Sello y matrícula", code: "NMEDICO"}]},
+  {key: "final_psychology_signature", label: "Firma y sello del psicólogo / psiquiatra", codeLabels: [{label: "Psicólogo", code: "PPROFE"}, {label: "Psiquiatra", code: "PPSIPROFE"}, {label: "Sello y matrícula (psicólogo)", code: "PMEDICO"}, {label: "Sello y matrícula (psiquiatra)", code: "PPSIQUIATRA"}]},
+  {key: "director_signature", label: "Firma y sello del director médico", codeLabels: [{label: "Firma director médico", code: "DIRPROFE"}, {label: "Sello y matrícula", code: "DIRMED"}]},
+  {key: "laboral_signature", label: "Firma y sello del médico laboral", codeLabels: [{label: "Firma médico laboral", code: "MEDPROFE"}, {label: "Sello y matrícula", code: "MEDLABO"}]},
   {key: "patient_signature", label: "Firma del postulante"},
   {key: "clinical_patient_signature", label: "Firma del postulante · Evaluación clínica"},
   {key: "complementary_director_signature", label: "Firma y sello del director · Estudios complementarios"},
@@ -765,4 +786,5 @@ export const signatureSlots = [
   {key: "applicant_name", label: "Aclaración del postulante"},
   {key: "applicant_dni", label: "DNI del postulante"},
 ];
+
 

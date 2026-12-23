@@ -8,7 +8,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-import { psychophysicalSections, signatureSlots } from "./fields";
+import { fieldLabelWithCode, finalOpinionCodes, psychophysicalSections, signatureSlots } from "./fields";
 
 const styles = StyleSheet.create({
   page: {
@@ -146,7 +146,10 @@ export function PsychophysicalMedicalHistoryPDF({
                   ]}
                   wrap={false}
                 >
-                  <Text style={styles.label}>{field.label}</Text>
+                  <Text style={styles.label}>{fieldLabelWithCode(field)}</Text>
+                  {field.key === "final_opinion" && (
+                    <Text style={styles.label}>{finalOpinionCodes.map(({code, value}) => `[${code}] ${value}`).join("   ")}</Text>
+                  )}
                   <Text style={styles.value}>
                     {getDisplayValue(data, field.key)}
                   </Text>
@@ -157,9 +160,10 @@ export function PsychophysicalMedicalHistoryPDF({
           {index === psychophysicalSections.length - 1 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Firmas y sellos</Text>
-              {signatureSlots.map(({key, label}) => (
+              {signatureSlots.map(({key, label, codeLabels}) => (
                 <View key={key} style={{padding: 6, borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1"}} wrap={false}>
-                  <Text style={styles.label}>{label} [{key}]</Text>
+                  <Text style={styles.label}>{label}</Text>
+                  {!!codeLabels?.length && <Text style={styles.label}>{codeLabels.map(({label: codeLabel, code}) => `${codeLabel} [${code}]`).join(" · ")}</Text>}
                   {typeof data?.[key] === "string" && String(data[key]).startsWith("data:image/")
                     ? <Image src={String(data[key])} style={{width: 150, height: 55, objectFit: "contain"}} />
                     : <Text>________________________________</Text>}
@@ -179,3 +183,4 @@ export function PsychophysicalMedicalHistoryPDF({
     </Document>
   );
 }
+

@@ -16,10 +16,11 @@ interface MedicalHistoryHeaderProps {
   saving?: boolean;
   saved?: boolean;
   error?: string | null;
+  showLegalNotice?: boolean;
 }
 
 export const MedicalHistoryHeader = React.memo(
-  ({onSave, saving, saved, error}: MedicalHistoryHeaderProps) => {
+  ({onSave, saving, saved, error, showLegalNotice = true}: MedicalHistoryHeaderProps) => {
     return (
       <div className="mx-auto flex flex-col items-center gap-3">
         <img alt="Logo" className="mx-auto w-[120px] md:w-[200px]" src="/logo.png" />
@@ -32,7 +33,7 @@ export const MedicalHistoryHeader = React.memo(
           Centro de salud integral
         </h2>
         <p className="font-bold">Salud Ocupacional</p>
-        <small>(Ley 19.587 y 7.229) (Dcto. 658/96) (Res. SRT 37/2010)</small>
+        {showLegalNotice && <small>(Ley 19.587 y 7.229) (Dcto. 658/96) (Res. SRT 37/2010)</small>}
         <p className={patuaOne.className + " font-bold"}>MEDICINA LABORAL</p>
         <button
           className="bg-orange my-5 cursor-pointer rounded-md border border-black px-10 py-2 text-lg font-bold disabled:opacity-50"
@@ -54,3 +55,4 @@ export const MedicalHistoryHeader = React.memo(
 );
 
 MedicalHistoryHeader.displayName = "MedicalHistoryHeader";
+
