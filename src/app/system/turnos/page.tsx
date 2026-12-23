@@ -317,7 +317,11 @@ export default function TurnosPage() {
                   <input type="radio" name="payment" disabled={!paymentConfig || (paymentConfig.show_prices && !paymentConfig.prices[method]) || (method === "transferencia" && !(paymentConfig?.alias && paymentConfig?.whatsapp))} checked={paymentMethod === method} onChange={() => setPaymentMethod(method)} />
                   {method === "echeq" ? "Echeq" : method}{paymentConfig?.show_prices && paymentConfig.prices[method] ? ` · ${money(paymentConfig.prices[method]!)}` : ""}
                 </label>)}
-                {paymentMethod === "transferencia" && paymentConfig && <p className="rounded bg-sky-50 p-2 text-sm">Alias: <strong>{paymentConfig.alias}</strong>. Enviá el comprobante al WhatsApp {paymentConfig.whatsapp}.</p>}
+                {paymentConfig && (paymentConfig.alias || paymentConfig.whatsapp) && <div className="rounded bg-sky-50 p-3 text-sm">
+                  <p className="font-semibold">Datos para transferencia</p>
+                  {paymentConfig.alias && <p>Alias: <strong>{paymentConfig.alias}</strong></p>}
+                  {paymentConfig.whatsapp && <p>Enviá el comprobante al WhatsApp: <strong>{paymentConfig.whatsapp}</strong>.</p>}
+                </div>}
                 <p className="text-xs text-gray-600">Los estudios complementarios se cobran aparte. La reserva registra el medio elegido; Vitalis debe verificar el pago.</p>
               </div>}
               {slots.length ? <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
