@@ -8,7 +8,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-import { fieldCode, psychophysicalSections, signatureSlots } from "./fields";
+import { psychophysicalSections, signatureSlots } from "./fields";
 
 const styles = StyleSheet.create({
   page: {
@@ -146,7 +146,7 @@ export function PsychophysicalMedicalHistoryPDF({
                   ]}
                   wrap={false}
                 >
-                  <Text style={styles.label}>{field.label} [{fieldCode(field)}]</Text>
+                  <Text style={styles.label}>{field.label}</Text>
                   <Text style={styles.value}>
                     {getDisplayValue(data, field.key)}
                   </Text>
