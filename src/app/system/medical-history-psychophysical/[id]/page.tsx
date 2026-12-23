@@ -20,7 +20,7 @@ import {
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
 
-import { fieldCode, finalOpinionCodes, getSubsections, groupSignatures, psychophysicalSections, resolveSignature, setGroupSignature, signatureGroups, toggleVehicleAdaptation, vehicleAdaptationSelection, type Field } from "../fields";
+import { VITALIS_PROVIDER_CODE, fieldCode, finalOpinionCodes, getSubsections, groupSignatures, psychophysicalSections, resolveSignature, setGroupSignature, signatureGroups, toggleVehicleAdaptation, vehicleAdaptationSelection, type Field } from "../fields";
 import CanvasFirm from "@/app/system/medical-history/components/CanvasFirm";
 
 type Props = { params: Promise<{ id: string }> };
@@ -301,7 +301,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
       />
 
       <div className="mx-auto mb-3 flex max-w-5xl justify-end px-4 text-sm text-gray-900">
-        <span>Código Prestador <strong>[CODPRESTA]</strong>: <span className="ml-1 inline-block min-w-32 border-b border-slate-400">{process.env.NEXT_PUBLIC_VITALIS_PROVIDER_CODE || ""}</span></span>
+        <span>Código Prestador <strong>[CODPRESTA]</strong>: <span className="ml-1 inline-block min-w-32 border-b border-slate-400">{VITALIS_PROVIDER_CODE}</span></span>
       </div>
       <div className="mx-auto mb-4 max-w-5xl rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
         <h2 className="mb-2 font-bold text-[#225887]">Normativa de referencia</h2>

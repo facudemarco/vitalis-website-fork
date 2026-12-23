@@ -1,3 +1,6 @@
+// Institutional identifier; preserve leading zeros and do not read from patient data.
+export const VITALIS_PROVIDER_CODE = "00269";
+
 export type Field = {
   key: string;
   label: string;

@@ -8,7 +8,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-import { fieldCode, finalOpinionCodes, getSubsections, psychophysicalSections, resolveSignature, signatureGroups, vehicleAdaptationSelection } from "./fields";
+import { VITALIS_PROVIDER_CODE, fieldCode, finalOpinionCodes, getSubsections, psychophysicalSections, resolveSignature, signatureGroups, vehicleAdaptationSelection } from "./fields";
 
 const styles = StyleSheet.create({
   page: {
@@ -132,7 +132,7 @@ export function PsychophysicalMedicalHistoryPDF({
             </View>
           </View>
           {index === 0 && <View style={{marginBottom: 10}}>
-            <Text style={[styles.label, {textAlign:"right"}]}>Código Prestador <Text style={{fontWeight:"bold"}}>[CODPRESTA]</Text>: {process.env.NEXT_PUBLIC_VITALIS_PROVIDER_CODE || "__________________"}</Text>
+            <Text style={[styles.label, {textAlign:"right"}]}>Código Prestador <Text style={{fontWeight:"bold"}}>[CODPRESTA]</Text>: {VITALIS_PROVIDER_CODE}</Text>
             <Text style={[styles.label, {fontWeight: "bold"}]}>Normativa de referencia</Text>
             <Text>Leyes 24.449, 26.363, 19.587 y 7.229. Decreto 196/2025. Disposiciones ANSV 54/2025, 219/2025, 300/2025 y 207/2009. Decreto 658/96. Resolución SRT 37/2010.</Text>
           </View>}

@@ -1,5 +1,5 @@
 import {expect, test, type Page} from "@playwright/test";
-import {PDFDict, PDFDocument, PDFName} from "pdf-lib";
+import {decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream} from "pdf-lib";
 
 // The codes are bold parts of field prompts, never input values.
 const expectedCodes = [
@@ -73,6 +73,7 @@ test("restores prompt codes, groups specialties, supports multi-select and reuse
   await expect(page.locator("form").getByText("[CODPRESTA]", {exact:true})).toHaveCount(0);
   await expect(page.getByLabel(/Código Prestador/)).toHaveCount(0);
   await expect(page.getByText("PRE123", {exact:true})).toHaveCount(0);
+  await expect(page.getByText("00269", {exact:true})).toBeVisible();
   await expect(page.getByLabel(/Fecha del examen/)).toHaveValue("2026-12-23");
   await expect(page.getByRole("combobox", {name: /^Sexo/})).toHaveValue("F");
   await expect(page.getByLabel(/^DNI \[/)).toHaveValue("12345678");
@@ -136,6 +137,13 @@ test("restores prompt codes, groups specialties, supports multi-select and reuse
   const pdf = await PDFDocument.load(Uint8Array.from(pdfBytes));
   const original = await PDFDocument.load(Uint8Array.from(originalBytes));
   expect(pdf.getPageCount()).toBeGreaterThanOrEqual(13);
+  const contents = pdf.getPage(0).node.Contents();
+  expect(contents).toBeInstanceOf(PDFArray);
+  const streams = (contents as PDFArray).asArray().map(ref => pdf.context.lookup(ref))
+    .filter((stream): stream is PDFRawStream => stream instanceof PDFRawStream);
+  const operators = streams.map(stream => Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1")).join("\n");
+  expect(operators).toContain("<3030323639> Tj"); // 00269, including both leading zeros
+  expect(operators).not.toContain("<505245313233> Tj"); // historical PRE123 must not print
   const imageCount = (doc:PDFDocument,index:number) => doc.getPage(index).node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict)?.keys().length || 0;
   // A single historical applicant signature is printed in each applicant slot.
   // The clinical signature is printed on pages 2 and 11; EEG reuses it on page 3.

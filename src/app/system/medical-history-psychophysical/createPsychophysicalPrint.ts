@@ -1,7 +1,7 @@
 import {PDFDocument, StandardFonts, rgb, type PDFFont} from "pdf-lib";
 
 import positions from "./print-positions.json";
-import {fieldCode, psychophysicalSections, resolveSignature, signatureSlots, vehicleAdaptationSelection} from "./fields";
+import {VITALIS_PROVIDER_CODE, fieldCode, psychophysicalSections, resolveSignature, signatureSlots, vehicleAdaptationSelection} from "./fields";
 
 type Position = {p: number; x?: number; y: number; w?: number; points?: number[][]};
 const locations: Record<string, Position> = positions;
@@ -63,7 +63,7 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
   const pages = doc.getPages();
   const supplementary: [string, string, string?][] = [];
   for (const field of fields) {
-    const value = field.key === "provider_code" ? (process.env.NEXT_PUBLIC_VITALIS_PROVIDER_CODE || "") : data[field.key];
+    const value = field.key === "provider_code" ? VITALIS_PROVIDER_CODE : data[field.key];
     if (!value) continue;
     const pos = locations[field.key];
     if (!pos && !dateFields[field.key]) { supplementary.push([field.label, value, fieldCode(field)]); continue; }
