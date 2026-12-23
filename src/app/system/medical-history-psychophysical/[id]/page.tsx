@@ -292,7 +292,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
               ))}
             </div>
           </section>
-          <Accordion type="multiple" className="w-full">
+          <Accordion collapsible type="single" className="w-full">
             {psychophysicalSections.slice(0, 1).map((section) => (
               <AccordionItem key={section.title} value={section.title}>
                 <AccordionTrigger>
