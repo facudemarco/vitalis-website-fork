@@ -1,7 +1,7 @@
 import {expect, test, type Page} from "@playwright/test";
 import {PDFDocument} from "pdf-lib";
 
-// Exact bold bracketed codes checked against the 13-page Vitalis template.
+// Markers in the reference PDF are examples, not visible labels.
 const expectedCodes = [
   "Apellido", "Nombre", "Doc", "Sexo", "Fechrevori", "CODPRESTA", "Adavehi",
   "FCDIAGCLIN", "FCDIAGCARD", "OPATFONDO", "OCAMPVIPAT", "ODIAGOFTAL", "ADIAGAUDIT",
@@ -54,38 +54,67 @@ async function mockRecords(page: Page) {
   return {original, current: () => recordData};
 }
 
-test("shows every template code in bold, preserves record values and prints the template", async ({page}) => {
+test("emphasizes actual template labels, hides example codes, preserves values and prints", async ({page}) => {
   const records = await mockRecords(page);
   await page.addInitScript(() => { window.open = () => null; });
   await page.goto("/system/medical-history-psychophysical/patient-a");
   await expect(page.getByRole("heading", {name: "Normativa de referencia"})).toBeVisible();
   await expect(page.getByText("(Ley 19.587 y 7.229) (Dcto. 658/96) (Res. SRT 37/2010)", {exact: true})).toHaveCount(0);
 
-  const provider = page.getByLabel(/Código de prestador \[CODPRESTA\]/);
+  const provider = page.getByLabel("Código de prestador", {exact: true});
   await expect(provider).toHaveValue("PRE123");
-  await expect(page.getByLabel(/Fecha del examen \[Fechrevori\]/)).toHaveValue("2026-12-23");
-  await expect(page.getByLabel(/Sexo \[Sexo\]/)).toHaveValue("F");
+  await expect(page.getByLabel("Fecha del examen", {exact: true})).toHaveValue("2026-12-23");
+  await expect(page.getByRole("combobox", {name: "Sexo", exact: true})).toHaveValue("F");
 
-  const seen = new Set<string>();
-  const collect = async () => {
-    const codes = await page.locator("strong:visible").allTextContents();
-    for (const text of codes) {
-      const match = /^\[([A-Za-z0-9]+)\]$/.exec(text.trim());
-      if (match) seen.add(match[1]);
-    }
+  const checkBold = async (label: string) => {
+    const item = page.locator("strong:visible").and(page.getByText(label, {exact: true})).first();
+    await expect(item).toBeVisible();
+    await expect(item).toHaveCSS("font-weight", "700");
   };
-  await collect();
-  for (const [title, code] of [
-    ["1. Datos personales y del examen", "Adavehi"],
-    ["2. Examen clínico y antecedentes", "FCDIAGCARD"],
-    ["9. Evaluación final y resolución", "ESTADOMED"],
-  ]) {
-    await page.getByRole("button", {name: title, exact: true}).click();
-    await expect(page.locator("strong:visible").filter({hasText: `[${code}]`}).first()).toBeVisible();
-    await collect();
+  for (const label of ["Código de prestador", "Fecha del examen", "Apellido", "Nombres", "DNI", "Sexo"]) {
+    await checkBold(label);
   }
-  expect([...seen].sort()).toEqual([...expectedCodes].sort());
-  await expect(page.getByText("[provider_code]", {exact: true})).toHaveCount(0);
+  await expect(page.locator("strong").and(page.getByText("Empresa", {exact: true}))).toHaveCount(0);
+
+  const sections: [string, string[]][] = [
+    ["1. Datos personales y del examen", ["Adaptación vehicular"]],
+    ["2. Examen clínico y antecedentes", ["Diagnóstico cardiológico"]],
+    ["9. Evaluación final y resolución", [
+      "Diagnóstico clínico", "Detalle diagnóstico clínico",
+      "Diagnóstico cardiológico", "Detalle diagnóstico cardiológico",
+      "Diagnóstico de enfermedades sistémicas", "Detalle de enfermedades sistémicas",
+      "Patología de fondo de ojo", "Patología de campo visual",
+      "Diagnóstico oftalmológico", "Detalle diagnóstico oftalmológico",
+      "Uso de audífonos", "Diagnóstico auditivo", "Detalle diagnóstico auditivo",
+      "Diagnóstico neurológico", "Detalle diagnóstico neurológico",
+      "Diagnóstico psicológico", "Detalle diagnóstico psicológico",
+      "Fecha del dictamen médico", "Dictamen final", "Descripción del estado",
+      "Corrección visual final", "Días de vigencia",
+    ]],
+  ];
+  for (const [title, labels] of sections) {
+    await page.getByRole("button", {name: title, exact: true}).click();
+    for (const label of labels) await checkBold(label);
+    if (title.startsWith("1.")) {
+      await expect(page.locator("strong").and(page.getByText("Lugar de nacimiento", {exact: true}))).toHaveCount(0);
+    }
+  }
+  for (const label of ["Firma profesional", "Sello y matrícula", "Psicólogo", "Psiquiatra",
+    "Sello y matrícula (psicólogo)", "Sello y matrícula (psiquiatra)", "Firma director médico", "Firma médico laboral"]) {
+    await checkBold(label);
+  }
+  for (const label of ["Firma y sello del profesional clínico", "Firma y sello del oftalmólogo",
+    "Firma y sello del audiólogo", "Firma y sello del neurólogo", "Firma y sello del psicólogo / psiquiatra",
+    "Firma y sello del director médico", "Firma y sello del médico laboral"]) {
+    await expect(page.getByRole("heading", {name: label, exact: true}).last()).toHaveCSS("font-weight", "700");
+  }
+  const form = page.locator("form");
+  for (const code of expectedCodes) {
+    await expect(form.getByText(`[${code}]`, {exact: false})).toHaveCount(0);
+  }
+  await expect(form.getByText("FCDIAGCARD", {exact: false})).toHaveCount(0);
+  await expect(page.getByRole("combobox", {name: "Dictamen final", exact: true})).toHaveValue("Apto");
+  await expect(page.getByRole("combobox", {name: "Dictamen final", exact: true})).toHaveCSS("font-weight", "700");
 
   await provider.fill("PRE456");
   await page.getByRole("button", {name: "Guardar", exact: true}).click();

@@ -20,7 +20,7 @@ import {
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
 
-import { fieldCode, finalOpinionCodes, psychophysicalSections, signatureSlots, type Field } from "../fields";
+import { isEmphasizedField, psychophysicalSections, signatureSlots, type Field } from "../fields";
 import CanvasFirm from "@/app/system/medical-history/components/CanvasFirm";
 
 type Props = { params: Promise<{ id: string }> };
@@ -35,13 +35,9 @@ const patientFields = patientFieldKeys.map(key =>
 );
 
 function FieldLabel({field}: {field: Field}) {
-  const code = fieldCode(field);
-  return (
-    <>
-      {field.label}
-      {code && <> <strong className="font-bold">[{code}]</strong></>}
-    </>
-  );
+  return isEmphasizedField(field)
+    ? <strong className="font-bold">{field.label}</strong>
+    : <>{field.label}</>;
 }
 
 export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
@@ -390,16 +386,9 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                         <span className="mb-1 block text-lg font-normal text-gray-900">
                           <FieldLabel field={field} />
                         </span>
-                        {field.key === "final_opinion" && (
-                          <span className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-700">
-                            {finalOpinionCodes.map(({value, code}) => (
-                              <span key={code}><strong className="font-bold">[{code}]</strong> {value}</span>
-                            ))}
-                          </span>
-                        )}
                         {field.options ? (
                           <select
-                            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                            className={`w-full rounded-md border border-slate-300 bg-white px-3 py-2 ${field.key === "final_opinion" ? "font-bold" : ""}`}
                             value={data[field.key] || ""}
                             onChange={(event) =>
                               setData((current) => ({
@@ -449,13 +438,13 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           <section className="mt-6 overflow-hidden rounded-lg border border-slate-300">
             <h2 className="border-b border-gray-300 px-5 py-3 text-xl font-bold">Firmas y sellos</h2>
             <div className="grid gap-4 p-4 md:grid-cols-2">
-              {signatureSlots.map(({key, label, codeLabels}) => (
+              {signatureSlots.map(({key, label, emphasisLabels}) => (
                 <div key={key} className="rounded-lg border border-slate-300 p-3">
-                  <h3 className="mb-2 font-semibold">{label}</h3>
-                  {!!codeLabels?.length && (
+                  <h3 className={`mb-2 ${emphasisLabels?.length ? "font-bold" : "font-semibold"}`}>{label}</h3>
+                  {!!emphasisLabels?.length && (
                     <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-700">
-                      {codeLabels.map(({label: codeLabel, code}) => (
-                        <span key={code}>{codeLabel} <strong className="font-bold">[{code}]</strong></span>
+                      {emphasisLabels.map(emphasisLabel => (
+                        <strong key={emphasisLabel} className="font-bold">{emphasisLabel}</strong>
                       ))}
                     </div>
                   )}

@@ -8,7 +8,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-import { fieldLabelWithCode, finalOpinionCodes, psychophysicalSections, signatureSlots } from "./fields";
+import { isEmphasizedField, psychophysicalSections, signatureSlots } from "./fields";
 
 const styles = StyleSheet.create({
   page: {
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     minHeight: 25,
   },
   fieldWide: { width: "100%" },
-  label: { fontSize: 7, fontWeight: "bold", color: "#475569", marginBottom: 2 },
+  label: { fontSize: 7, fontWeight: "normal", color: "#475569", marginBottom: 2 },
   value: {
     fontSize: 8,
     minHeight: 10,
@@ -131,7 +131,7 @@ export function PsychophysicalMedicalHistoryPDF({
             </View>
           </View>
           {index === 0 && <View style={{marginBottom: 10}}>
-            <Text style={styles.label}>Normativa de referencia</Text>
+            <Text style={[styles.label, {fontWeight: "bold"}]}>Normativa de referencia</Text>
             <Text>Leyes 24.449, 26.363, 19.587 y 7.229. Decreto 196/2025. Disposiciones ANSV 54/2025, 219/2025, 300/2025 y 207/2009. Decreto 658/96. Resolución SRT 37/2010.</Text>
           </View>}
           <View style={styles.section} wrap>
@@ -146,10 +146,7 @@ export function PsychophysicalMedicalHistoryPDF({
                   ]}
                   wrap={false}
                 >
-                  <Text style={styles.label}>{fieldLabelWithCode(field)}</Text>
-                  {field.key === "final_opinion" && (
-                    <Text style={styles.label}>{finalOpinionCodes.map(({code, value}) => `[${code}] ${value}`).join("   ")}</Text>
-                  )}
+                  <Text style={[styles.label, isEmphasizedField(field) ? {fontWeight: "bold"} : {}]}>{field.label}</Text>
                   <Text style={styles.value}>
                     {getDisplayValue(data, field.key)}
                   </Text>
@@ -160,10 +157,10 @@ export function PsychophysicalMedicalHistoryPDF({
           {index === psychophysicalSections.length - 1 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Firmas y sellos</Text>
-              {signatureSlots.map(({key, label, codeLabels}) => (
+              {signatureSlots.map(({key, label, emphasisLabels}) => (
                 <View key={key} style={{padding: 6, borderBottomWidth: 0.5, borderBottomColor: "#cbd5e1"}} wrap={false}>
-                  <Text style={styles.label}>{label}</Text>
-                  {!!codeLabels?.length && <Text style={styles.label}>{codeLabels.map(({label: codeLabel, code}) => `${codeLabel} [${code}]`).join(" · ")}</Text>}
+                  <Text style={[styles.label, emphasisLabels?.length ? {fontWeight: "bold"} : {}]}>{label}</Text>
+                  {!!emphasisLabels?.length && <Text style={[styles.label, {fontWeight: "bold"}]}>{emphasisLabels.join(" · ")}</Text>}
                   {typeof data?.[key] === "string" && String(data[key]).startsWith("data:image/")
                     ? <Image src={String(data[key])} style={{width: 150, height: 55, objectFit: "contain"}} />
                     : <Text>________________________________</Text>}
