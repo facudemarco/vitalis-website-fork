@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {Calendar, ChevronLeft, ChevronRight, Clock, UserRound} from "lucide-react";
 
 import Panel from "@/app/system/components/Panel";
 import {useAuth} from "@/contexts/AuthContext";
 import {dataService} from "@/services/dataService";
-import type {AppointmentNewPatient, ExamType, PaymentMethod, PaymentConfig, PaymentSettings, PsychotechnicalAppointment, UserPatient} from "@/types";
+import type {AppointmentNewPatient, ExamType, PaymentMethod, PaymentConfig, PsychotechnicalAppointment, UserPatient} from "@/types";
 
 const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const dateLabel = (value: string) => new Intl.DateTimeFormat("es-AR", {weekday: "long", day: "numeric", month: "long", year: "numeric"}).format(new Date(`${value}T12:00:00`));
@@ -60,9 +61,6 @@ export default function TurnosPage() {
   const [phone, setPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
-  const [settings, setSettings] = useState<PaymentSettings | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [savingSettings, setSavingSettings] = useState(false);
   const needsPayment = examType !== "preocupacional";
   const [slots, setSlots] = useState<string[]>([]);
   const [selectedTime, setSelectedTime] = useState("");
@@ -96,31 +94,6 @@ export default function TurnosPage() {
   }, [monthBounds]);
 
   useEffect(() => { void loadAppointments(); }, [loadAppointments]);
-  useEffect(() => {
-    if (user?.role !== "admin") return;
-    dataService.getPaymentSettings().then(setSettings).catch(() => {
-      setError("No se pudo cargar la configuración de pagos.");
-    });
-  }, [user?.role]);
-
-  const saveSettings = async () => {
-    if (!settings) return;
-    setSavingSettings(true);
-    setError("");
-    try {
-      const updated = await dataService.updatePaymentSettings(settings);
-      setSettings(updated);
-      setPaymentConfig(await dataService.getAppointmentPaymentConfig());
-      setNotice("Configuración de pagos guardada.");
-      setSettingsOpen(false);
-    } catch (err) {
-      const detail = (err as {response?: {data?: {detail?: unknown}}})?.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "No se pudo guardar la configuración. Revisá los precios.");
-    } finally {
-      setSavingSettings(false);
-    }
-  };
-
   useEffect(() => {
     if (!canBook) return;
     dataService.getAppointmentPaymentConfig().then(setPaymentConfig).catch(() => setPaymentConfig(null));
@@ -268,32 +241,7 @@ export default function TurnosPage() {
         {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</div>}
 
-        {user?.role === "admin" && settings && <section className="rounded-xl bg-white p-4 shadow-sm">
-          <button type="button" className="font-semibold text-[#225887]" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
-            Configuración de precios y pagos {settingsOpen ? "▴" : "▾"}
-          </button>
-          {settingsOpen && <div className="mt-4 space-y-4">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={settings.show_prices} onChange={e => setSettings({...settings, show_prices: e.target.checked})} />
-              Mostrar precios en la web
-            </label>
-            <p className="text-xs text-gray-600">Con esta opción desactivada, los importes quedan ocultos en las reservas y la agenda.</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(["transferencia", "efectivo", "echeq"] as const).map(method => <label key={method} className="text-sm font-medium capitalize">{method} (ARS)
-                <input type="number" min="0.01" step="0.01" className="mt-1 w-full rounded-lg border p-2" value={settings[method] ?? ""} onChange={e => setSettings({...settings, [method]: e.target.value || null})} />
-              </label>)}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">Alias de transferencia
-                <input className="mt-1 w-full rounded-lg border p-2" value={settings.alias} onChange={e => setSettings({...settings, alias: e.target.value})} />
-              </label>
-              <label className="text-sm font-medium">WhatsApp para comprobantes
-                <input type="tel" className="mt-1 w-full rounded-lg border p-2" value={settings.whatsapp} onChange={e => setSettings({...settings, whatsapp: e.target.value})} />
-              </label>
-            </div>
-            <button type="button" disabled={savingSettings} className="rounded-lg bg-[#168EAC] px-4 py-2 font-semibold text-white disabled:opacity-50" onClick={() => void saveSettings()}>{savingSettings ? "Guardando…" : "Guardar configuración"}</button>
-          </div>}
-        </section>}
+        {user?.role === "admin" && <Link href="/system/configuracion-examenes" className="text-sm font-semibold text-[#225887] underline">Configurar precios y pagos</Link>}
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
           <section className="rounded-xl bg-white p-3 shadow-sm sm:p-5" aria-label="Calendario mensual">

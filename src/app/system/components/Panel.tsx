@@ -36,6 +36,7 @@ const navByRole: Record<Roles, NavItem[]> = {
     {label: "Profesionales", href: "/system/profesionales", icon: <Profesionals />},
     {label: "Estudios", href: "/system/estudios", icon: <Estudies />},
     {label: "Calendario", href: "/system/turnos", icon: <Calendar />},
+    {label: "Precios y pagos", href: "/system/configuracion-examenes", icon: <Users />},
     {label: "Soporte", href: "/system/soporte", icon: <Support />},
   ],
   secretary: [
