@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Plus, Printer, Save } from "lucide-react";
-import { pdf } from "@react-pdf/renderer";
+import { createPsychophysicalPrint } from "../createPsychophysicalPrint";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/accordion";
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
-import { PsychophysicalMedicalHistoryPDF } from "../PsychophysicalMedicalHistoryPDF";
+
 import { psychophysicalSections, signatureSlots } from "../fields";
 import CanvasFirm from "@/app/system/medical-history/components/CanvasFirm";
 
@@ -181,13 +181,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
     setError(null);
     setNotice("");
     try {
-      const blob = await pdf(
-        <PsychophysicalMedicalHistoryPDF
-          data={data}
-          patientName={`${data.first_names || ""} ${data.last_name || ""}`.trim()}
-          patientDni={data.dni}
-        />,
-      ).toBlob();
+      const blob = await createPsychophysicalPrint(data);
       if (!blob || blob.size === 0) throw new Error("El PDF generado está vacío.");
       const url = URL.createObjectURL(blob);
       setPrintUrl(url);
