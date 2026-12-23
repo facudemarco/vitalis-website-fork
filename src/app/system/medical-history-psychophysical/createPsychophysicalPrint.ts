@@ -31,6 +31,13 @@ const signaturePositions: Record<string, [number, number, number, number, number
   laboral_signature: [12, 95, 699, 425, 38],
   patient_signature: [12, 65, 770, 130, 38],
 };
+const dateFields: Record<string, [number, number]> = {
+  review_date: [354,418], ecg_date: [448,137], chest_xray_date: [448,350],
+  other_xray_date: [448,403], eeg_date: [448,630], laboratory_date: [448,115],
+  substance_test_date: [448,134], polysomnography_date: [448,369],
+  echocardiogram_date: [448,423], audiometry_date: [488,679],
+  logo_audiometry_date: [488,697], medical_opinion_date: [202,472],
+};
 const safeText = (s: string) => s.replace(/[\r\n\t]/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF]/g, "-");
 function writeText(page: ReturnType<PDFDocument["getPages"]>[number], font: PDFFont, value: string, x: number, y: number, width: number) {
   let text = safeText(value);
@@ -38,6 +45,13 @@ function writeText(page: ReturnType<PDFDocument["getPages"]>[number], font: PDFF
   while (text.length && font.widthOfTextAtSize(text, size) > width) text = text.slice(0, -1);
   const box = page.getCropBox();
   page.drawText(text, {x: box.x + x, y: box.y + box.height - y, size, font, color: rgb(0, 0, 0)});
+}
+
+function mark(page: ReturnType<PDFDocument["getPages"]>[number], point: number[]) {
+  const [x,y] = point;
+  const box = page.getCropBox(), h = box.y + box.height, left = box.x + x;
+  page.drawLine({start: {x: left-3, y: h-y-3}, end: {x: left+3, y: h-y+3}, thickness: 1, color: rgb(0,0,0)});
+  page.drawLine({start: {x: left-3, y: h-y+3}, end: {x: left+3, y: h-y-3}, thickness: 1, color: rgb(0,0,0)});
 }
 
 export async function createPsychophysicalPrint(data: Record<string, string>): Promise<Blob> {
@@ -51,19 +65,31 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
     const value = data[field.key];
     if (!value) continue;
     const pos = locations[field.key];
-    if (!pos) { supplementary.push([field.label, value]); continue; }
-    const page = pages[pos.p - 1];
+    if (!pos && !dateFields[field.key]) { supplementary.push([field.label, value]); continue; }
+    const page = pages[(pos?.p ?? 1) - 1];
     if (!page) continue;
-    if (field.key === "review_date" && pos.p === 1) {
+    if (dateFields[field.key]) {
       const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      const [x,y] = dateFields[field.key];
       if (iso) {
-        writeText(page, font, iso[3], 362, 418, 17);
-        writeText(page, font, iso[2], 397, 418, 17);
-        writeText(page, font, iso[1], 424, 418, 30);
-      } else {
-        writeText(page, font, value, 354, 418, 98);
-      }
-    } else if (pos.points && field.options) {
+        // Dates follow the three printed blanks, including the year.
+        const audio = field.key === "audiometry_date" || field.key === "logo_audiometry_date";
+        const offsets = audio ? [3, 27, 52] : [5, 40, 72];
+        writeText(page, font, iso[3], x+offsets[0], y, 17);
+        writeText(page, font, iso[2], x+offsets[1], y, 17);
+        writeText(page, font, iso[1], x+offsets[2], y, audio ? 22 : 28);
+      } else writeText(page, font, value, x+4, y, 98);
+    } else if (field.key === "vehicle_adaptation" && pos?.points) {
+      const numbers = value.match(/[1-6]/g) || [];
+      for (const number of new Set(numbers)) mark(page, pos.points[Number(number)-1]);
+      writeText(page, font, numbers.length ? [...new Set(numbers)].join(",") : value, 45, 750, 525);
+    } else if (field.key === "visual_correction" && pos?.points) {
+      const choices = ["Lentes de contacto", "Anteojos", "Lentes y Anteojos", "No usa nada"];
+      const normalized = value.trim().toLowerCase();
+      const index = choices.findIndex((c, i) => c.toLowerCase() === normalized || String(i+1) === normalized);
+      if (index >= 0) mark(page, pos.points[index]);
+      else supplementary.push([field.label, value]);
+    } else if (pos?.points && field.options) {
       const options = field.options;
       const aliases: Record<string, string> = {"Alterada": "Anormal", "Alterado": "Anormal", "Patológico": "Anormal"};
       let index = options.findIndex(option => option.toLocaleLowerCase() === value.toLocaleLowerCase());
@@ -77,17 +103,15 @@ export async function createPsychophysicalPrint(data: Record<string, string>): P
         } else supplementary.push([field.label, value]);
         continue;
       }
-      const [x,y] = pos.points[index];
-      const box = page.getCropBox(), h = box.y + box.height, left = box.x + x;
-      page.drawLine({start: {x: left-3, y: h-y-3}, end: {x: left+3, y: h-y+3}, thickness: 1, color: rgb(0,0,0)});
-      page.drawLine({start: {x: left-3, y: h-y+3}, end: {x: left+3, y: h-y-3}, thickness: 1, color: rgb(0,0,0)});
-    } else if (pos.x !== undefined && pos.w) {
-      const clean = safeText(value);
-      if (font.widthOfTextAtSize(clean, 5) > pos.w || clean !== value.replace(/[\r\n\t]/g, " ")) {
+      mark(page, pos.points[index]);
+    } else if (pos?.x !== undefined && pos.w) {
+      const display = field.key === "birth_date" ? value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1") : value;
+      const clean = safeText(display);
+      if (font.widthOfTextAtSize(clean, 5) > pos.w || clean !== display.replace(/[\r\n\t]/g, " ")) {
         supplementary.push([field.label, value]);
         continue;
       }
-      writeText(page, font, value, pos.x, pos.y, pos.w);
+      writeText(page, font, display, pos.x, pos.y, pos.w);
     }
   }
   // Preserve values from earlier versions of the form when a field was replaced.
