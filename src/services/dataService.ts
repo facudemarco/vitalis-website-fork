@@ -15,6 +15,7 @@ import type {
   Studies,
   StudiesCategory,
   Ticket,
+  NotificationInbox,
 } from "@/types";
 
 import {apiClient} from "@/lib/axios";
@@ -42,6 +43,19 @@ interface AddUserForm {
 }
 
 export const dataService = {
+  async getNotifications(): Promise<NotificationInbox> {
+    const response = await apiClient.get("/notifications", {withCredentials: true});
+    return response.data as NotificationInbox;
+  },
+
+  async markNotificationRead(id: string): Promise<void> {
+    await apiClient.patch(`/notifications/${encodeURIComponent(id)}/read`, {}, {withCredentials: true});
+  },
+
+  async markAllNotificationsRead(): Promise<void> {
+    await apiClient.patch("/notifications/read-all", {}, {withCredentials: true});
+  },
+
   async getAppointmentPatients(): Promise<UserPatient[]> {
     const response = await apiClient.get("/appointments/patients", {withCredentials: true});
     return response.data as UserPatient[];
@@ -699,4 +713,5 @@ export const dataService = {
     return response.data;
   },
 };
+
 
