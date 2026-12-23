@@ -20,7 +20,7 @@ import {
 import { MedicalHistoryHeader } from "@/app/system/medical-history/components/MedicalHistoryHeader";
 
 import { PsychophysicalMedicalHistoryPDF } from "../PsychophysicalMedicalHistoryPDF";
-import { fieldCode, psychophysicalSections, signatureSlots } from "../fields";
+import { psychophysicalSections, signatureSlots } from "../fields";
 import CanvasFirm from "@/app/system/medical-history/components/CanvasFirm";
 
 type Props = { params: Promise<{ id: string }> };
@@ -261,12 +261,12 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
         className="mt-4 rounded-xl bg-white"
         onSubmit={(event) => event.preventDefault()}
       >
-        <div className="px-4 pb-5 md:px-8">
-          <section className="border-b border-slate-200 py-4">
-            <h2 className="mb-3 text-xl font-bold text-[#225887]">
+        <div className="pb-5">
+          <section className="px-5 pb-5 pt-7">
+            <h2 className="mb-5 text-xl font-bold md:text-2xl">
               Datos del paciente
             </h2>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {[
                 ["first_names", "Nombre"],
                 ["last_name", "Apellido"],
@@ -275,10 +275,10 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                 ["company", "Empresa"],
                 ["phone", "Teléfono"],
               ].map(([key, label]) => (
-                <label key={key} className="text-sm font-medium text-slate-700">
-                  {label} <strong className="text-xs">[{fieldCode({key, label})}]</strong>
+                <label key={key} className="text-sm font-medium text-gray-900">
+                  {label}
                   <input
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal"
+                    className="mt-1 w-full border border-gray-500 p-2 font-normal"
                     type={key === "birth_date" ? "date" : "text"}
                     value={data[key] || ""}
                     onChange={(event) =>
@@ -295,11 +295,11 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
           <Accordion type="multiple" className="w-full">
             {psychophysicalSections.slice(0, 1).map((section) => (
               <AccordionItem key={section.title} value={section.title}>
-                <AccordionTrigger className="bg-[#a9d66b] text-left text-base font-semibold text-[#214d36]">
+                <AccordionTrigger>
                   {section.title}
                 </AccordionTrigger>
                 <AccordionContent>
-                  <div className="grid grid-cols-1 gap-4 rounded-b-lg border border-slate-300 bg-white p-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 bg-white py-3 md:grid-cols-2">
                     {section.fields
                       .filter(
                         (field) =>
@@ -317,12 +317,12 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                           key={field.key}
                           className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
                         >
-                          <span className="mb-1 block font-medium text-slate-700">
-                            {field.label} <strong className="text-[#225887]">[{fieldCode(field)}]</strong>
+                          <span className="mb-1 block text-lg font-normal text-gray-900">
+                            {field.label} 
                           </span>
                           {field.options ? (
                             <select
-                              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                              className="w-full border border-gray-500 bg-white p-2"
                               value={data[field.key] || ""}
                               onChange={(event) =>
                                 setData((current) => ({
@@ -340,7 +340,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                             </select>
                           ) : field.multiline ? (
                             <textarea
-                              className="min-h-20 w-full rounded-md border border-slate-300 px-3 py-2"
+                              className="min-h-20 w-full border border-gray-500 p-2"
                               value={data[field.key] || ""}
                               onChange={(event) =>
                                 setData((current) => ({
@@ -351,7 +351,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                             />
                           ) : (
                             <input
-                              className="w-full rounded-md border border-slate-300 px-3 py-2"
+                              className="w-full border border-gray-500 p-2"
                               type={
                                 field.key.endsWith("_date") ? "date" : "text"
                               }
@@ -372,7 +372,7 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
             ))}
             {psychophysicalSections.slice(1).map((section) => (
               <AccordionItem key={section.title} value={section.title}>
-                <AccordionTrigger className="bg-[#a9d66b] text-left text-base font-semibold text-[#214d36]">
+                <AccordionTrigger>
                   {section.title}
                 </AccordionTrigger>
                 <AccordionContent>
@@ -382,8 +382,8 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
                         key={field.key}
                         className={`text-sm ${field.multiline ? "md:col-span-2" : ""}`}
                       >
-                        <span className="mb-1 block font-medium text-slate-700">
-                          {field.label} <strong className="text-[#225887]">[{fieldCode(field)}]</strong>
+                        <span className="mb-1 block text-lg font-normal text-gray-900">
+                          {field.label}
                         </span>
                         {field.options ? (
                           <select
@@ -435,11 +435,11 @@ export default function PsychophysicalMedicalHistoryPage({ params }: Props) {
             ))}
           </Accordion>
           <section className="mt-6 overflow-hidden rounded-lg border border-slate-300">
-            <h2 className="bg-[#a9d66b] px-4 py-3 font-bold text-[#214d36]">Firmas y sellos</h2>
+            <h2 className="border-b border-gray-300 px-5 py-3 text-xl font-bold">Firmas y sellos</h2>
             <div className="grid gap-4 p-4 md:grid-cols-2">
               {signatureSlots.map(({key, label}) => (
                 <div key={key} className="rounded-lg border border-slate-300 p-3">
-                  <h3 className="mb-3 bg-[#c8e8f2] p-2 font-semibold">{label} <strong>[{key}]</strong></h3>
+                  <h3 className="mb-3 font-semibold">{label} </h3>
                   {data[key] ? <div className="space-y-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img alt={label} src={data[key]} className="max-h-40 max-w-full object-contain" />
